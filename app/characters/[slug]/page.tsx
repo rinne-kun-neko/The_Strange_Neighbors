@@ -12,6 +12,14 @@ type RelatedCard = {
   color?: string
 }
 
+type GalleryRow = {
+  url: string | null
+  urls: string | null
+  type: string | number | null
+  look: string | number | null
+  alias: string | null
+}
+
 
 function read(row: Row | null | undefined, key: string) {
   const value = row?.[key]
@@ -42,6 +50,23 @@ function pickRandom<T>(items: T[], count: number) {
   return [...items]
     .sort(() => Math.random() - 0.5)
     .slice(0, count)
+}
+
+function fillRelatedCards(cards: RelatedCard[], fallbackColor: string) {
+  if (!cards.length) {
+    return Array.from({ length: 5 }, () => ({
+      label: '???',
+      subLabel: 'unknown',
+      href: null,
+      color: fallbackColor,
+    }))
+  }
+
+  const filled = cards.map((card) => ({ ...card }))
+  while (filled.length < 5) {
+    filled.push({ ...filled[filled.length % cards.length] })
+  }
+  return filled.slice(0, 5)
 }
 
 function collectGalleryPool(row: Row) {
@@ -81,6 +106,42 @@ export default async function CharacterPage({
     .select('*')
     .eq('ids', 0)
     .single<Row>()
+/*tasita*/
+  const suggestedAlias = read(data, 'suggested_alias')
+
+  /*TASITA*/
+const galleryRows: GalleryRow[] = []
+  let galleryFrom = 0
+  const galleryPageSize = 1000
+
+  while (true) {
+    const { data: galleryPage, error: galleryError } = await supabase
+      .from('gallery')
+      .select('*')
+      .range(galleryFrom, galleryFrom + galleryPageSize - 1)
+
+    if (galleryError) {
+      return <div>gallery エラー: {galleryError.message}</div>
+    }
+
+    const typedGalleryRows: GalleryRow[] = (galleryPage ?? []).map((row) => ({
+      url: read(row, 'url'),
+      urls: read(row, 'urls'),
+      type: read(row, 'type'),
+      look: read(row, 'look'),
+      alias: read(row, 'alias'),
+    }))
+
+    galleryRows.push(...typedGalleryRows)
+
+    if (!galleryPage || galleryPage.length < galleryPageSize) {
+      break
+    }
+    galleryFrom += galleryPageSize
+  }
+
+  const gallery = galleryRows
+  /*TASITA*/
 
   if (error || !data) notFound()
 
@@ -127,9 +188,9 @@ export default async function CharacterPage({
 
   /* ===========================
      ギャラリー
-     （変更なし）
-  =========================== */
-  const galleryPoolRaw = collectGalleryPool(data)
+    / （変更なし）
+  =/========================== */
+ /*8/8/16 const galleryPoolRaw = collectGalleryPool(data)
 
   const galleryPool =
     galleryPoolRaw.length
@@ -142,7 +203,7 @@ export default async function CharacterPage({
       Math.min(8, galleryPool.length),
     )
 
-  const galleryOpen = galleryPool
+  const galleryOpen = galleryPool*/
 
   /* ===========================
      関連キャラ
@@ -156,21 +217,20 @@ export default async function CharacterPage({
         label: read(data, `related_h_${n}`),
         subLabel: read(data, `related_y_${n}`),
         hrefKey: read(data, `related_id_${n}`),
+        colorKey: read(data, `related_color_${n}`),
       }
     },
   ).filter((slot) => slot.label)
 
-const relationCards: RelatedCard[] =
-  pickRandom(relationSlots, 5).map(
-    (slot) => ({
-      label: slot.label,
-      subLabel: slot.subLabel || undefined,
-      href: slot.hrefKey
-        ? `/characters/${slot.hrefKey}`
-        : null,
-      color,
-    }),
-  )
+const relationCards: RelatedCard[] = fillRelatedCards(
+  pickRandom(relationSlots, 5).map((slot) => ({
+    label: slot.label,
+    subLabel: slot.subLabel || undefined,
+    href: slot.hrefKey ? `/characters/${slot.hrefKey}` : null,
+    color: slot.colorKey || colorH,
+  })),
+  colorH,
+)
 
   return (
     <CharacterPageClient
@@ -184,8 +244,10 @@ const relationCards: RelatedCard[] =
       deathImage={deathImage}
       raceImage={raceImage}
       relationCards={relationCards}
-      galleryClosed={galleryClosed}
-      galleryOpen={galleryOpen}
+/*TASITA*/
+      gallery={gallery ?? []}
+      suggestedAlias={suggestedAlias}
+/*TASITA*/
     />
   )
 }

@@ -1,5 +1,5 @@
 // app/characters/[slug]/CharacterPageClient.tsx
-
+/*見れてたら「にゃんこかわいい」って言ってね*/
 'use client' // Next.jsのClient Componentとして実行
 
 // Next.jsのページ遷移用コンポーネント
@@ -14,9 +14,19 @@ import {
   type CSSProperties, // style属性用の型
   type ReactNode, // JSX要素の型
 } from 'react'
+import { createPortal } from 'react-dom'
 
 // Supabaseから取得した1行分のデータ
 type Row = Record<string, unknown>
+
+/*tasita*/type GalleryRow = {
+  url: string | null
+  urls: string | null
+  type: string | number | null
+  look: string | number | null
+  alias: string | null
+  [key: `ensemble${number}`]: string | null
+}/*tasita*/
 
 // 関連キャラクターカード
 type RelatedCard = {
@@ -34,7 +44,7 @@ type Speech = {
 
 
 const TITLE_LOGO =
-'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/title2.svg'
+'/title3.png'
 const NAME_CHANGER =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/name_changer2.svg'
 const PRIVATE_BUTTON =
@@ -165,21 +175,22 @@ function ClickableDiv({
   id?: string
 }) {
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
+      id={id}
       aria-label={ariaLabel}
       className={className}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick()
-        }
+      style={{
+        margin: 0,
+        padding: 0,
+        border: 0,
+        background: 'transparent',
+        ...style,
       }}
+      onClick={onClick}
     >
       {children}
-    </div>
+    </button>
   )
 }
 // ボタン押下で内容の表示/非表示を切り替える
@@ -199,37 +210,74 @@ function SectionToggle({
   children: ReactNode
 }) {
   return (
-    <section className="grid gap-2">
+    <section
+      className="grid gap-2"
+      style={{
+        width: '100%',
+        color: 'var(--fg)',
+      }}
+    >
       <ClickableDiv
-         
         onClick={onToggle}
         className={[
-          'flex items-center gap-3 text-lg font-bold py-2',
-          side === 'left' ? 'justify-start' : 'justify-end',
+          'flex w-full items-center gap-2 py-1 cursor-pointer',
+          side === 'left'
+            ? 'justify-start'
+            : 'justify-end',
         ].join(' ')}
+        ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
+        style={{
+          color: 'var(--fg)',
+        }}
       >
         {side === 'left' ? (
           <>
-            <span
-              className={[
-                'inline-block text-[50px]transition-transform duration-300',
-                open ? 'rotate-180' : 'rotate-0',
-              ].join(' ')}
-            >
-              {icon}
-            </span>
-
-            {label ? <span className="tracking-[0.08em]">{label}</span> : null}
+<div
+  aria-hidden="true"
+style={{
+  display: 'block',
+  width: '1em',
+  height: '1em',
+  backgroundColor: 'var(--fg)',
+  maskImage: 'url("/triangle.png")',
+  WebkitMaskImage: 'url("/triangle.png")',
+  maskRepeat: 'no-repeat',
+  WebkitMaskRepeat: 'no-repeat',
+  maskPosition: 'center',
+  WebkitMaskPosition: 'center',
+  maskSize: 'contain',
+  transform: open ? 'scaleX(1)' : 'scaleX(-1)',
+  transformOrigin: 'center',
+  transition: 'transform 0.3s ease',
+}}
+/>
+            {label ? (
+              <span className="tracking-[0.08em]">
+                {label}
+              </span>
+            ) : null}
           </>
         ) : (
           <>
-            {label ? <span className="tracking-[0.08em]">{label}</span> : null}
+            {label ? (
+              <span className="tracking-[0.08em]">
+                {label}
+              </span>
+            ) : null}
 
             <span
-              className={[
-                'inline-block text-[50px] transition-transform duration-300',
-                open ? '-rotate-180' : 'rotate-0',
-              ].join(' ')}
+              aria-hidden="true"
+              style={{
+                display: 'inline-block',
+                width: '40px',
+                height: '40px',
+                fontSize: '40px',
+                lineHeight: '40px',
+                textAlign: 'center',
+                transform: open ? 'scaleX(-1)' : 'scaleX(1)',
+                transformOrigin: 'center',
+                transition: 'transform 0.3s ease',
+              }}
             >
               {icon}
             </span>
@@ -240,92 +288,527 @@ function SectionToggle({
       <div
         className={[
           'grid overflow-hidden transition-all duration-500 ease-out',
-          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          open
+            ? 'grid-rows-[1fr] opacity-100'
+            : 'grid-rows-[0fr] opacity-0',
         ].join(' ')}
       >
-        <div className="overflow-hidden">{children}</div>
+        <div className="min-h-0 overflow-hidden">
+          <div className="grid gap-2">
+            {children}
+          </div>
+        </div>
       </div>
     </section>
   )
 }
 
+function ShowMoreToggle({
+  open,
+  onToggle,
+  className = '',
+  align = 'end',
+}: {
+  open: boolean
+  onToggle: () => void
+  className?: string
+  align?: 'start' | 'end' | 'center'
+}) {
+  if (open) return null
+
+  return (
+    <ClickableDiv
+      onClick={onToggle}
+      className={[
+        'flex items-center gap-2 text-sm font-bold cursor-pointer',
+        align === 'end'
+          ? 'ml-auto justify-end'
+          : align === 'center'
+            ? 'mx-auto justify-center'
+            : 'justify-start',
+        className,
+      ].join(' ')}
+      ariaLabel="もっと見る"
+    >
+      <span>showmore↴</span>
+    </ClickableDiv>
+  )
+}
+
+function NameUnderlines({ sex }: { sex: string }) {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(11, 1em)',
+        gap: '0.25em',
+        marginTop: '0.35em',
+        width: 'fit-content',
+        maxWidth: '100%',
+      }}
+    >
+      {Array.from({ length: 10 }).map((_, index) => (
+        <span
+          key={`underline-${index}`}
+          style={{
+            borderBottom: '0.2em solid currentColor',
+            borderRadius: '999px',
+            height: '0.2em',
+            display: 'block',
+            transform: 'translateY(0.7em)',
+          }}
+        />
+      ))}
+      <span
+        style={{
+          borderBottom: '0.2em solid currentColor',
+          borderRadius: '999px',
+          height: '0.2em',
+          display: 'grid',
+          placeItems: 'center',
+          fontSize: '10px',
+          lineHeight: 1,
+          transform: 'translateY(0.7em)',
+        }}
+      >
+        {sex || '\u00A0'}
+      </span>
+    </div>
+  )
+}
+
 function NameSwap({
-  alias, // ニックネーム・表示名
-  tempSurname, // 一時的な姓（変身後など）
-  givenName, // 名
-  tempSurnamePhonetic, // 一時的な姓のふりがな（今は未使用っぽい）
-  givenNamePhonetic, // 名のふりがな（今は未使用っぽい）
-  origin, // 元データ（URLなど）
-  onToggleView, // 表示切り替え用（親から渡されてる）
+  alias,
+  tempSurname,
+  givenName,
+  tempSurnamePhonetic,
+  givenNamePhonetic,
+  sex,
+  symbolImage,
+  swapped,
+  onNameChangerClick,
+  showNameChanger,
+  showSex,
+  onSymbolClick,
 }: {
   alias: string
   tempSurname: string
   givenName: string
   tempSurnamePhonetic: string
   givenNamePhonetic: string
-  origin: string
-  onToggleView: () => void
+  sex: string
+  symbolImage: string
+  swapped: boolean
+  onNameChangerClick?: () => void
+  showNameChanger: boolean
+  showSex: boolean
+  onSymbolClick?: () => void
 }) {
-  // 名前表示の切り替え状態（姓・名の表示切替用っぽい）
-  const [swap, setSwap] = useState(false)
-
-  // 一時的な姓があるかチェック
-  const hasTempName = exists(tempSurname)
-
-  // origin をURLとして整形
-  const originHref = buildOriginHref(origin)
-
-  // 一時的な名前がない場合はシンプル表示
-  if (!hasTempName) {
-    return (
-      <div className="grid gap-2">
-        <div
-  style={{
-    fontSize: '4em',
-    fontWeight: 900,
-    lineHeight: 1.05,
-  }}
->
-  {alias}
-</div>
-      </div>
-    )
-  }
-
+  const hasTempSurname = Boolean(tempSurname)
+  const hasGivenName = Boolean(givenName)
   
+  // 仮姓も仮名もない → ネームチェンジ自体なし
+  const hasNameChange = hasTempSurname || hasGivenName
+
+  // 仮姓あり・仮名なし
+  // → 仮姓 + ALIAS
+  const surnameAndAlias =
+    hasTempSurname && !hasGivenName
+
+  // 仮姓なし・仮名あり
+  // → 仮姓を作らず、仮名だけ中央表示
+  const givenNameOnly =
+    !hasTempSurname && hasGivenName
+
+  // 仮姓＋仮名
+  const fullTempName =
+    hasTempSurname && hasGivenName
+  const aliasOnlyBack = !hasTempSurname && !hasGivenName
+  const underlineLength = showSex ? '11em' : '10em'
+
   return (
-    <div className="grid gap-2 border-b border-[color:var(--line)] pb-3">
-      <div className="flex items-start gap-3">
-        
+    <div
+      style={{
+        width: '100%',
+        paddingLeft: '3em',
+        minHeight: '7em',
+      }}
+    >
+      {/*
+        名前セット全体。
 
-        <div className="min-w-0 flex-1">
-          <div className="relative min-h-[66px] overflow-hidden">
-            <div
-              className={[
-                'text-[28px] font-black leading-[1.05] transition-all duration-500',
-                swap ? 'translate-y-10 opacity-0' : 'translate-y-0 opacity-100',
-              ].join(' ')}
+        左から：
+        ネームチェンジ / 名前 / SEX / シンボル
+
+        SEXがないFRONTでも列そのものは残す。
+        これによってFRONT/BACKで名前の中心位置が完全に一致する。
+      */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `6em ${underlineLength} 3em 3.5em`,
+          columnGap: '0.5em',
+          alignItems: 'center',
+          width: 'max-content',
+          maxWidth: '100%',
+          minHeight: '7em',
+        }}
+      >
+        {/* ネームチェンジ */}
+        <div
+          style={{
+            width: '6em',
+            height: '7em',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {showNameChanger && hasNameChange && onNameChangerClick ? (
+            <ClickableDiv
+onClick={() => onNameChangerClick?.()}
+              ariaLabel="名前切り替え"
+              style={{
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
-              {alias}
-            </div>
-
-            <div
-              className={[
-                'absolute inset-x-0 top-[-56px] text-[28px] font-black leading-[1.05] transition-all duration-500',
-                swap ? 'top-0 opacity-100' : 'opacity-0',
-              ].join(' ')}
-            >
-              {tempSurname} {givenName}
-            </div>
-          </div>
-
-          <div className="text-[11px] leading-5 opacity-75">
-            {tempSurnamePhonetic} {givenNamePhonetic}
-          </div>
-
+              <MaskIcon
+                src={NAME_CHANGER}
+                style={{
+                  width: '2em',
+                  height: '2em',
+                  color: 'var(--fg)',
+                }}
+              />
+            </ClickableDiv>
+          ) : null}
         </div>
 
-       
+        {/* 名前 */}
+        <div
+          style={{
+            position: 'relative',
+            width: underlineLength,
+            height: '7em',
+            overflow: 'hidden',
+          }}
+        >
+          {/*
+            名前表示エリア。
+
+            ルビ
+            ↓
+            名前
+            ↓
+            下線
+
+            ここから名前が飛び出さないように overflow:hidden。
+          */}
+
+          {/* ルビ */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: '0.8em',
+              height: '1.1em',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              pointerEvents: 'none',
+            }}
+          >
+            {!swapped ? null : fullTempName ? (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  width: '100%',
+                  gap: '1.25em',
+                }}
+              >
+                <div
+                  style={{
+                    width: '5em',
+                    textAlign: 'center',
+                    fontSize: '0.72em',
+                    lineHeight: 1,
+                  }}
+                >
+                  {tempSurnamePhonetic || '\u00A0'}
+                </div>
+
+                <div
+                  style={{
+                    width: '5em',
+                    textAlign: 'center',
+                    fontSize: '0.72em',
+                    lineHeight: 1,
+                  }}
+                >
+                  {givenNamePhonetic || '\u00A0'}
+                </div>
+              </div>
+            ) : givenNameOnly ? (
+              <div
+                style={{
+                  width: '100%',
+                  textAlign: 'center',
+                  fontSize: '0.72em',
+                  lineHeight: 1,
+                }}
+              >
+                {givenNamePhonetic || '\u00A0'}
+              </div>
+            ) : surnameAndAlias ? (
+              <div
+                style={{
+                  width: '100%',
+                  textAlign: 'center',
+                  fontSize: '0.72em',
+                  lineHeight: 1,
+                }}
+              >
+                {tempSurnamePhonetic || '\u00A0'}
+              </div>
+            ) : aliasOnlyBack ? (
+              null
+            ) : null}
+          </div>
+
+          {/* 名前本体 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: '1.7em',
+              height: '2.5em',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {/* ALIAS */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transform: swapped
+                  ? 'translateY(2.6em)'
+                  : 'translateY(0)',
+                opacity: swapped ? 0 : 1,
+                transition:
+                  'transform 0.5s ease, opacity 0.5s ease',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 'clamp(30px, 5.5vw, 40px)',
+                  fontWeight: 900,
+                  lineHeight: 1,
+                  whiteSpace: 'nowrap',
+                  textAlign: 'center',
+                }}
+              >
+                {alias}
+              </div>
+            </div>
+
+            {/* 仮姓＋仮名 */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transform: swapped
+                  ? 'translateY(0)'
+                  : 'translateY(-2.6em)',
+                opacity: swapped ? 1 : 0,
+                transition:
+                  'transform 0.5s ease, opacity 0.5s ease',
+              }}
+            >
+              {fullTempName ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    gap: '0.5em',
+                    width: '100%',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '5em',
+                      textAlign: 'center',
+                      fontSize: 'clamp(30px, 5.5vw, 40px)',
+                      fontWeight: 900,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {tempSurname}
+                  </div>
+
+                  <div
+                    style={{
+                      width: '5em',
+                      textAlign: 'center',
+                      fontSize: 'clamp(30px, 5.5vw, 40px)',
+                      fontWeight: 900,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {givenName}
+                  </div>
+                </div>
+              ) : surnameAndAlias ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    gap: '0.5em',
+                    width: '100%',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '5em',
+                      textAlign: 'center',
+                      fontSize: 'clamp(30px, 5.5vw, 40px)',
+                      fontWeight: 900,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {tempSurname}
+                  </div>
+
+                  <div
+                    style={{
+                      width: '5em',
+                      textAlign: 'center',
+                      fontSize: 'clamp(30px, 5.5vw, 40px)',
+                      fontWeight: 900,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {alias}
+                  </div>
+                </div>
+              ) : aliasOnlyBack ? (
+                <div
+                  style={{
+                    width: '100%',
+                    textAlign: 'center',
+                    fontSize: 'clamp(30px, 5.5vw, 40px)',
+                    fontWeight: 900,
+                    lineHeight: 1,
+                  }}
+                >
+                  {alias}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    width: '100%',
+                    textAlign: 'center',
+                    fontSize: 'clamp(30px, 5.5vw, 40px)',
+                    fontWeight: 900,
+                    lineHeight: 1,
+                  }}
+                >
+                  {givenName || alias}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 名前の真下の下線 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              width: underlineLength,
+              bottom: '2.0em',
+              height: '0.2em',
+              borderRadius: '999px',
+              background: 'var(--fg)',
+            }}
+          >
+            {/* SEXはBACKだけ。下線の右端に乗せる */}
+            {showSex ? (
+              <span
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  bottom: '0.2em',
+                  fontSize: '1.25em',
+                  fontWeight: 900,
+                  lineHeight: 1,
+                  whiteSpace: 'nowrap',
+                  paddingLeft: '0.2em',
+                }}
+              >
+                {sex || '\u00A0'}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* SEX用の空き列 */}
+        <div
+          style={{
+            width: '3em',
+            height: '7em',
+          }}
+        />
+
+        {/* シンボル */}
+        <div
+          style={{
+            width: '3.5em',
+            height: '7em',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {symbolImage && onSymbolClick ? (
+            <ClickableDiv
+              onClick={onSymbolClick}
+              ariaLabel="表裏切り替え"
+              style={{
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MaskIcon
+                src={symbolImage}
+                ariaLabel="シンボル"
+                style={{
+                  width: '4.5em',
+                  height: '4.5em',
+                  color: 'var(--fg)',
+                  pointerEvents: 'none',
+                }}
+              />
+            </ClickableDiv>
+          ) : null}
+        </div>
       </div>
     </div>
   )
@@ -387,23 +870,119 @@ function StatBar({
   label: string
   value?: string | number | null
 }) {
+  if (
+    value == null ||
+    value === '' ||
+    value === '-' ||
+    value === 'ー' ||
+    value === 'NULL'
+  ) {
+    return null
+  }
+
   const n = Number(value)
-  const safe = Number.isFinite(n) ? clamp(n, 0, 100) : 0
+  if (!Number.isFinite(n)) return null
+
+  const isSmall = label === 'コミュ力' || label === '外見'
+  const baseMax = isSmall ? 18 : 100
+  const percent = Math.max(0, (n / baseMax) * 100)
+  const overflow = percent > 100
 
   return (
-    <div className="gap-1">
-      <div className="text-[11px] font-bold tracking-[0.1em] opacity-80">{label}</div>
-      <div className="h-3 w-full overflow-hidden rounded-full bg-black/10">
+    <div
+      className="grid items-center gap-3"
+      style={{
+        gridTemplateColumns: '4.5rem minmax(0, 1fr)',
+        minWidth: 0,
+      }}
+    >
+      <div
+        className="text-right text-[11px] font-bold tracking-[0.08em]"
+        style={{
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          color: 'var(--fg)',
+        }}
+      >
+        {label}
+      </div>
+
+      <div
+        style={{
+          minWidth: 0,
+          height: 14,
+          border: '1px solid color-mix(in srgb, var(--fg) 35%, transparent)',
+          borderRadius: 999,
+          overflow: 'hidden',
+          position: 'relative',
+          background: 'color-mix(in srgb, var(--fg) 8%, transparent)',
+        }}
+      >
         <div
-          className="h-full rounded-full transition-[width] duration-700 ease-out"
           style={{
-            width: `${safe}%`,
-            background: 'currentColor',
-            color: 'var(--fg)',
+            width: `${Math.min(percent, 100)}%`,
+            minWidth: percent > 0 ? 4 : 0,
+            height: '100%',
+            background: 'var(--fg)',
+            borderRadius: overflow ? 999 : '999px 0 0 999px',
+            transition: 'width 0.5s ease',
           }}
-        />aaaaaaaaa
+        />
       </div>
     </div>
+  )
+}
+function StatBar2({  //table 表示
+    
+  label,
+  value,
+}: {
+  label: string
+  value?: string | number | null
+}) {
+  if (
+    value == null ||  value === '' ||  value === '-' ||  value === 'ー' || value === 'NULL'
+  ) {
+    return null
+  }
+
+  const n = Number(value) //  ステータスバー　値　0～100％？
+  if (!Number.isFinite(n)) return null
+  //コミュ力 OR 外見 の時は最大18％
+  const isSmall = label === 'コミュ力' ||  label === '外見'
+  const baseMax = isSmall ? 18 : 100
+  const percent = (n / baseMax) * 100
+  const overflow = !isSmall && n > 100
+  return (
+    <tr className="statusbar" style={{  }} >
+      <th className="title" style={{textAlign:'left' }}  >
+        {label}
+      </th>
+      <td  style={{ verticalAlign:'bottom', paddingBottom:'4px'}} >
+        
+       {/* 外枠 */}
+      <div  style={{ width: 'CALC( 100% - 4em)',  //全幅から項目名分減らす
+          minWidth: 0,// grid が優先  かわんない
+          height: '4px',//たかさ
+          border: '1px solid color-mix(in srgb, currentColor 30%, transparent)',
+          borderRadius: 8,//角丸
+          overflow: 'hidden',//枠内に収める
+            position: 'relative', 
+        }}>
+
+        {/* 中身 */}
+        <div
+          style={{  width: `${percent}%`,  height: '4px ',
+            background: 'color-mix(in srgb, currentColor 100%, transparent)',
+            borderRadius: overflow ? 8 : '8px 0 0 8px',
+            transition: 'width 0.5s ease',//効いてない
+            
+          }}
+        />
+        </div>
+      </td>
+    </tr>
   )
 }
 
@@ -466,7 +1045,7 @@ const ratio = score(item.value) /4
 
 
   return (
-<div className="relative mx-auto aspect-square w-40 "><svg
+<div id={id} className="relative mx-auto aspect-square w-40 "><svg
   viewBox={`0 0 ${size} ${size}`}
   className="w-full h-full"
 >        {[0,1, 2, 3, 4,].map((step) => {
@@ -523,7 +1102,7 @@ const ratio = score(item.value) /4
             strokeWidth={1.5}
         />
           {items.map((item, i) => {
-            const ratio = clamp(Number(item.value), 0, 4)/4
+            const ratio = score(item.value) / 4
             const angle = -Math.PI / 2 + i * angleStep
             const x = center + Math.cos(angle) * radius * ratio
             const y = center + Math.sin(angle) * radius * ratio
@@ -562,118 +1141,79 @@ const ratio = score(item.value) /4
     </div>
   )
 }
-// 1個の吹き出し
 function Balloon({ item }: { item: RelatedCard }) {
   const [active, setActive] = useState(false)
+  const balloonColor = active && item.color ? item.color : 'var(--fg)'
 
   return (
-   <Link
- href={item.href || '#'}
- scroll={true}
-      className="group block"
-      style={{ cursor: 'default',position: 'relative' }}
+    <Link
+      href={item.href || '#'}
+      scroll
+      className="related-card__link relative block shrink-0"
+      style={{
+        width: 'min(18vw, 64px)',
+        minWidth: 44,
+        aspectRatio: '1 / 1',
+        color: balloonColor,
+      }}
       onMouseEnter={() => setActive(true)}
       onMouseLeave={() => setActive(false)}
+      onFocus={() => setActive(true)}
+      onBlur={() => setActive(false)}
       onTouchStart={() => setActive(true)}
       onTouchEnd={() => setActive(false)}
     >
-      <div
-  className="relative"
-          style={
-          { width: '100%',height: '100%',  flexShrink: 0,
-            color: 'var(--bg)',
-            '--hover-color': item.color || '#c60000',
-            position: 'relative',
-          } as CSSProperties
-        }
- /*   <MaskIcon src={RELATED_BALLOON} 
-              style={{
-                color: 'var(--fg)',
-              fontSize:'40px',
-               width: '100%',
-               height: '100%',
-              display: 'inline-block',
-              objectFit: 'contain',
-              }}></MaskIcon>*/>
-
- <img
-  src={RELATED_BALLOON}
-  alt=""
-  style={{
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-  }}
-/>
-<div
-  className="absolute inset-0"
-  style={{
-    background: 'red',
-    position: 'absolute',
-    top: 0,
-    borderStyle: 'inset',
-    borderWidth: '0px',
-  }}
-/><div
-  className="inset-0 transition-opacity duration-300"
-  style={{
-    opacity: active ? 1 : 0,
-    background: 'var(--hover-color)',
-    maskImage: `url(${RELATED_BALLOON})`,
-    WebkitMaskImage: `url(${RELATED_BALLOON})`,
-    maskSize: '100% 100%',
-    WebkitMaskSize: '100% 100%',
-    maskRepeat: 'no-repeat',
-    WebkitMaskRepeat: 'no-repeat',
-  }}
-/>
-        <div /*関連キャラ　文字？*/
-         className="LABEL absolute inset-0 z-10” style={{color:'inherit',top:'0',left:'0',right:'0',bottom:'0',display:'flex',alignItems:'center',justifyContent:'center'}}>"
-        style={{ position: 'absolute',top:'0',color:'inherit' }}>
-         <div
-  className="font-bold"
-  style={{
-    width: '100%',
-color: 'var(--bg)',
-    marginLeft: '5%',
-    fontSize: '1.2em',
-    marginTop: '20%',
-  }}
->
-  {item.label}
-</div>
-
-          {item.subLabel && (
-<div /*?*/
-  className="mt-1 text-xs opacity-80"
-  style={{
-    position: 'absolute',top:'0',
-    color: 'var(--bg)',
-  }}
->
-  {item.subLabel}
-</div>          )}
-        </div>
-      </div>
+      <span
+        aria-hidden="true"
+        className="absolute inset-0"
+        style={{
+          background: 'var(--fg)',
+          maskImage: `url(${RELATED_BALLOON})`,
+          WebkitMaskImage: `url(${RELATED_BALLOON})`,
+          maskPosition: 'center',
+          WebkitMaskPosition: 'center',
+          maskSize: 'contain',
+          WebkitMaskSize: 'contain',
+          maskRepeat: 'no-repeat',
+          WebkitMaskRepeat: 'no-repeat',
+          transition: 'background-color 180ms ease',
+        }}
+      />
+      <span
+        className="related-card__main absolute inset-0 flex flex-col items-center justify-center text-center font-bold"
+        style={{
+          padding: '28% 12% 14%',
+          color: 'var(--bg)',
+          fontSize: 'clamp(8px, 2vw, 11px)',
+          lineHeight: 1.1,
+          overflow: 'hidden',
+          wordBreak: 'break-word',
+        }}
+      >
+        <span>{item.label}</span>
+        {item.subLabel ? (
+          <span className="related-card__sub" style={{ fontSize: '0.78em', opacity: 0.88 }}>
+            {item.subLabel}
+          </span>
+        ) : null}
+      </span>
     </Link>
-  )}
+  )
+}
+
 function RelatedBubble({ items }: { items: RelatedCard[] }) {
   return (
     <div
       style={{
         display: 'flex',
-        flexDirection: 'row',
-        gap: '3px',
-        justifyContent:'flex-start',
-        padding: '0 2px 0 8px',
+        gap: 4,
         width: '100%',
+        overflow: 'hidden',
+        padding: '0 4px',
       }}
     >
       {items.slice(0, 5).map((item, i) => (
-        <Balloon
-          key={i}
-          item={item}
-        />
+        <Balloon key={`${item.label}-${i}`} item={item} />
       ))}
     </div>
   )
@@ -709,18 +1249,612 @@ function SpeechBubble({
   )
 }
 
-function GalleryTile({ src }: { src: string }) {
-  return (
-    <div className="aspect-square overflow-hidden rounded-[18px] bg-black/10" style={{
-      width: '100%',
-      height: '100%', 
-      aspectRatio: '1 / 1',
-      borderRadius: '18px',
-      overflow: 'hidden',
+function gallerySource(item: GalleryRow) {
+  const source = (item.urls || item.url || '').replaceAll('\\', '/')
+  if (!source) return ''
+  return source.startsWith('/') || /^https?:\/\//.test(source) ? source : `/${source}`
+}
 
-    }}>
-      <img src={src} alt="" className="h-full w-full object-cover" />
+function hashText(value: string) {
+  let hash = 0
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0
+  }
+  return hash
+}
+
+function GalleryLightbox({
+  src,
+  onClose,
+  backdropColor,
+}: {
+  src: string
+  onClose: () => void
+  backdropColor: string
+}) {
+  const [mounted, setMounted] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [pinching, setPinching] = useState(false)
+  const [scale, setScale] = useState(1)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const closeTimerRef = useRef<number | null>(null)
+
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>())
+  const pinchStartRef = useRef<{
+    distance: number
+    scale: number
+  } | null>(null)
+  const tapStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const mountFrame = window.requestAnimationFrame(() => {
+      setMounted(true)
+      window.requestAnimationFrame(() => setVisible(true))
+    })
+
+    return () => {
+      window.cancelAnimationFrame(mountFrame)
+      if (closeTimerRef.current) {
+        window.clearTimeout(closeTimerRef.current)
+        closeTimerRef.current = null
+      }
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
+  const closeWithTransition = () => {
+    if (closeTimerRef.current) return
+    setVisible(false)
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      onClose()
+    }, 180)
+  }
+
+  const clampScale = (value: number) =>
+    Math.min(5, Math.max(0.5, value))
+
+  const resetPosition = (nextScale: number) => {
+    if (nextScale <= 1) {
+      setOffset({ x: 0, y: 0 })
+    }
+  }
+
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    event.preventDefault()
+
+    const nextScale = clampScale(
+      scale * (event.deltaY > 0 ? 0.9 : 1.1),
+    )
+
+    setScale(nextScale)
+    resetPosition(nextScale)
+  }
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+
+    pointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    })
+
+    if (pointersRef.current.size === 1) {
+      tapStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        time: Date.now(),
+      }
+    }
+
+    if (pointersRef.current.size === 2) {
+      const points = [...pointersRef.current.values()]
+      const dx = points[0].x - points[1].x
+      const dy = points[0].y - points[1].y
+
+      pinchStartRef.current = {
+        distance: Math.hypot(dx, dy),
+        scale,
+      }
+      setPinching(true)
+
+      tapStartRef.current = null
+    }
+  }
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(event.pointerId)) return
+
+    pointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    })
+
+    if (pointersRef.current.size === 2 && pinchStartRef.current) {
+      const points = [...pointersRef.current.values()]
+      const dx = points[0].x - points[1].x
+      const dy = points[0].y - points[1].y
+      const distance = Math.hypot(dx, dy)
+
+      const nextScale = clampScale(
+        pinchStartRef.current.scale *
+          (distance / Math.max(pinchStartRef.current.distance, 1)),
+      )
+
+      setScale(nextScale)
+      return
+    }
+
+    if (pointersRef.current.size === 1 && scale > 1 && tapStartRef.current) {
+      const dx = event.clientX - tapStartRef.current.x
+      const dy = event.clientY - tapStartRef.current.y
+
+      setOffset((current) => ({
+        x: current.x + dx,
+        y: current.y + dy,
+      }))
+
+      tapStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        time: tapStartRef.current.time,
+      }
+    }
+  }
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = tapStartRef.current
+
+    pointersRef.current.delete(event.pointerId)
+
+    if (pointersRef.current.size < 2) {
+      pinchStartRef.current = null
+      setPinching(false)
+    }
+
+    if (start && pointersRef.current.size === 0) {
+      const distance = Math.hypot(
+        event.clientX - start.x,
+        event.clientY - start.y,
+      )
+      const elapsed = Date.now() - start.time
+
+      if (distance < 8 && elapsed < 400) {
+        closeWithTransition()
+        return
+      }
+    }
+
+    tapStartRef.current = null
+  }
+
+  if (!mounted) return null
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="拡大画像"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 2000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1em',
+        boxSizing: 'border-box',
+        background: `color-mix(in srgb, ${backdropColor} 82%, transparent)`,
+        overflow: 'hidden',
+        touchAction: 'none',
+        cursor: scale > 1 ? 'grab' : 'zoom-out',
+        opacity: visible ? 1 : 0,
+        transition: 'opacity 180ms ease-out',
+      }}
+      onClick={closeWithTransition}
+      onWheel={handleWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+    >
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        style={{
+          display: 'block',
+          width: 'auto',
+          height: 'auto',
+          maxWidth: 'calc(100vw - 2em)',
+          maxHeight: 'calc(100vh - 2em)',
+          objectFit: 'contain',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+          transformOrigin: 'center center',
+          opacity: visible ? 1 : 0.92,
+          transition: pinching
+            ? 'none'
+            : 'transform 0.12s ease-out, opacity 180ms ease-out',
+          pointerEvents: 'none',
+        }}
+      />
+    </div>,
+    document.body,
+  )
+}
+
+function GalleryTile({
+  item,
+  onClick,
+  style,
+}: {
+  item: GalleryRow
+  onClick: () => void
+  style?: CSSProperties
+}) {
+  const src = gallerySource(item)
+  if (!src) return null
+
+  return (
+    <ClickableDiv
+      onClick={onClick}
+      className="block overflow-hidden cursor-zoom-in"
+      ariaLabel="画像を拡大表示"
+      style={{
+        width: '100%',
+        aspectRatio: '1 / 1',
+        borderRadius: 12,
+        background: 'var(--bg)',
+        border: '1px solid var(--fg)',
+        overflow: 'hidden',
+        ...style,
+      }}
+    >
+      <img
+        src={src}
+        alt=""
+        style={{
+          display: 'block',
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          objectPosition: 'center',
+        }}
+      />
+    </ClickableDiv>
+  )
+}
+
+function MasonryGallery({
+  items,
+  onSelect,
+}: {
+  items: GalleryRow[]
+  onSelect: (item: GalleryRow) => void
+}) {
+  if (!items.length) return null
+
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+        gap: 8,
+        width: '100%',
+      }}
+    >
+      {items.map((item, index) => {
+        const src = gallerySource(item)
+        if (!src) return null
+
+        return (
+          <div
+            key={`masonry-${item.url || item.urls || index}`}
+            style={{
+              width: '100%',
+              marginBottom: 8,
+              breakInside: 'avoid',
+              background: 'var(--bg)',
+              border: '1px solid var(--fg)',
+              borderRadius: 12,
+              overflow: 'hidden',
+            }}
+          >
+            <ClickableDiv
+              onClick={() => onSelect(item)}
+              ariaLabel="画像を拡大表示"
+            >
+              <img
+                src={src}
+                alt=""
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  borderRadius: 12,
+                }}
+              />
+            </ClickableDiv>
+          </div>
+        )
+      })}
     </div>
+  )
+}
+
+function FrontGallery({
+  preview,
+  type0Items,
+  type1Items,
+  type2Items,
+  open,
+  onToggle,
+  onSelect,
+}: {
+  preview: GalleryRow[]
+  type0Items: GalleryRow[]
+  type1Items: GalleryRow[]
+  type2Items: GalleryRow[]
+  open: boolean
+  onToggle: () => void
+  onSelect: (item: GalleryRow) => void
+}) {
+  const topToggleRef = useRef<HTMLDivElement>(null)
+
+  const handleClose = () => {
+    onToggle()
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        topToggleRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        })
+      })
+    })
+  }
+
+  return (
+    <section
+      className="grid gap-3"
+      style={{
+        width: '100%',
+        minWidth: 0,
+        paddingInline: '12px',
+      }}
+    >
+      {!open ? (
+        <>
+          <div
+            style={{
+              width: 'min(45%, 100%)',
+              minWidth: 0,
+              display: 'grid',
+              gap: 8,
+              paddingInline: 0,
+            }}
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: 8,
+                width: '100%',
+                margin: 0,
+              }}
+            >
+              {preview.map((item, index) => (
+                <GalleryTile
+                  key={`preview-${item.url || item.urls || index}`}
+                  item={item}
+                  onClick={() => onSelect(item)}
+                />
+              ))}
+            </div>
+            <div ref={topToggleRef}>
+              <ShowMoreToggle
+                open={false}
+                onToggle={onToggle}
+              />
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div
+            ref={topToggleRef}
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              minHeight: 40,
+              width: '100%',
+            }}
+          >
+            <ClickableDiv
+              onClick={handleClose}
+              className="flex items-center justify-center"
+              ariaLabel="ギャラリーを閉じる"
+            >
+              <MaskIcon
+                src={SHOWMORE_UP}
+                style={{
+                  width: 40,
+                  height: 40,
+                  color: 'var(--fg)',
+                }}
+              />
+            </ClickableDiv>
+          </div>
+
+          <div
+            style={{
+              width: '100%',
+              minWidth: 0,
+            }}
+          >
+            {type1Items.length > 0 ? (
+              <MasonryGallery
+                items={type1Items}
+                onSelect={onSelect}
+              />
+            ) : null}
+
+            {type2Items.length > 0 ? (
+              <MasonryGallery
+                items={type2Items}
+                onSelect={onSelect}
+              />
+            ) : null}
+
+            {type0Items.length > 0 ? (
+              <MasonryGallery
+                items={type0Items}
+                onSelect={onSelect}
+              />
+            ) : null}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              width: '100%',
+            }}
+          >
+            <ClickableDiv
+              onClick={handleClose}
+              className="flex items-center justify-center"
+              ariaLabel="ギャラリーを閉じる"
+            >
+              <MaskIcon
+                src={SHOWMORE_DOWN}
+                style={{
+                  width: 40,
+                  height: 40,
+                  color: 'var(--fg)',
+                }}
+              />
+            </ClickableDiv>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+type ValueRow = readonly [string, string]
+
+function FrontStatusPanel({
+  radarItems,
+  rightBars,
+  powerRows,
+  meleeRows,
+  midRows,
+  longRows,
+  supportRows,
+  signatureWeapon,
+  weaponImage,
+  moreOpen,
+  onToggleMore,
+}: {
+  radarItems: Array<{ label: string; value: string | number }>
+  rightBars: ReadonlyArray<ValueRow>
+  powerRows: ReadonlyArray<ValueRow>
+  meleeRows: ReadonlyArray<ValueRow>
+  midRows: ReadonlyArray<ValueRow>
+  longRows: ReadonlyArray<ValueRow>
+  supportRows: ReadonlyArray<ValueRow>
+  signatureWeapon: string
+  weaponImage: string
+  moreOpen: boolean
+  onToggleMore: () => void
+}) {
+  const detailGroups: Array<{ label: string; rows: ReadonlyArray<ValueRow> }> = [
+    { label: '近距離', rows: meleeRows },
+    { label: '中距離', rows: midRows },
+    { label: '遠距離', rows: longRows },
+    { label: '外野', rows: supportRows },
+  ]
+
+  return (
+    <section className="grid gap-4">
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(150px, 0.85fr) minmax(0, 1.15fr)',
+          gap: 16,
+          alignItems: 'center',
+          width: 'min(100%, 720px)',
+        }}
+      >
+        <div className="rounded-[24px] bg-white/5 p-3">
+          <RadarChart items={radarItems} />
+        </div>
+        <div className="grid gap-3">
+          {rightBars.map(([label, value]) => (
+            <StatBar key={label} label={label} value={value} />
+          ))}
+        </div>
+      </div>
+
+      {powerRows.length ? (
+        <div className="grid gap-3" style={{ width: 'min(100%, 420px)' }}>
+          {powerRows.map(([label, value]) => (
+            <ValueLine key={label} label={label} value={value} />
+          ))}
+        </div>
+      ) : null}
+
+      <ShowMoreToggle
+        open={moreOpen}
+        onToggle={onToggleMore}
+      />
+
+      {moreOpen ? (
+        <div className="grid gap-4">
+          <ClickableDiv
+            onClick={onToggleMore}
+            className="mx-auto flex items-center justify-center gap-2"
+            ariaLabel="ステータス詳細を閉じる"
+          >
+            <MaskIcon
+              src={SHOWMORE_UP}
+              style={{
+                width: 32,
+                height: 32,
+                color: 'var(--fg)',
+              }}
+            />
+          </ClickableDiv>
+
+          {detailGroups.map(({ label, rows }) => (
+            <div key={label} className="grid gap-2">
+              <div className="text-[12px] font-bold tracking-[0.1em]">{label}</div>
+              {rows.map(([rowLabel, value]) => (
+                <ValueLine key={rowLabel} label={rowLabel} value={value} />
+              ))}
+            </div>
+          ))}
+          <div className="grid gap-2">
+            <div className="text-[12px] font-bold tracking-[0.1em]">武器</div>
+            <ValueLine label="武器種類" value={signatureWeapon} />
+            {weaponImage ? (
+              <img
+                src={weaponImage}
+                alt="武器見た目"
+                className="object-contain"
+                style={{ maxHeight: 180, maxWidth: '100%' }}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </section>
   )
 }
 
@@ -735,8 +1869,10 @@ export default function CharacterPageClient({
   deathImage,
   raceImage,
   relationCards,
-  galleryClosed,
-  galleryOpen,
+  /*TASITA*/
+  gallery,
+  suggestedAlias,
+/*TASITA*/
 }: {
   character: Row
   ids0Row: Row | null
@@ -748,15 +1884,19 @@ export default function CharacterPageClient({
   deathImage: string
   raceImage: string
   relationCards: RelatedCard[]
-  galleryClosed: string[]
-  galleryOpen: string[]
+    /*TASITA*/
+  gallery: GalleryRow[]
+  suggestedAlias: string
+  /*TASITA*/
 }) {
   const [view, setView] = useState<'front' | 'back' | 'private'>('front')
   const [transition, setTransition] = useState<'toBack' | 'toFront' | 'toPrivate' | null>(null)
-  const [isScrolled, setIsScrolled] = useState(false)
   const [isAtBottom, setIsAtBottom] = useState(false)
+  const [scrollY, setScrollY] = useState(0)
+  const [scrollMax, setScrollMax] = useState(0)
   const [speech, setSpeech] = useState<Speech | null>(null)
-
+  const [selectedGallery, setSelectedGallery] = useState<GalleryRow | null>(null)
+  const [nameSwapped, setNameSwapped] = useState(false)
   const [openPanels, setOpenPanels] = useState({
     basic: true,
     status: true,
@@ -803,9 +1943,11 @@ const fallbackCards: RelatedCard[] = [/*キャラが足りないときすでに�
       } as CSSProperties
     }
     return {/*プラベ色*/
-      '--bg': '#ffffff',
-      '--fg': '#000000',
-      '--line': '#ffffff',
+      '--ggradBack': read(character, 'color_v'),
+      '--ggradFront': read(character, 'color_v'),
+      '--bg': colorV,
+      '--fg': color,
+      '--line': color,
     } as CSSProperties
   }, [view, color, colorV, colorH])
 
@@ -814,7 +1956,6 @@ const fallbackCards: RelatedCard[] = [/*キャラが足りないときすでに�
   const givenName = read(character, 'given_name')
   const tempSurnamePhonetic = read(character, 'temp_surname_phonetic')
   const givenNamePhonetic = read(character, 'given_name_phonetic')
-  const origin = read(character, 'origin')
   const surname = read(character, 'surname')
   const surnamePhonetic = read(character, 'surname_phonetic')
   const sex = read(character, 'sex')
@@ -882,10 +2023,14 @@ const frontDeathImage =
   ]
 
   const rightBars = [
-    ['SAN', read(character, 'san')],
-    ['穢れ耐性', read(character, 'corruption_resist')],
-    ['外見', read(character, 'appearance')],
-    ['コミュ力', read(character, 'social_skill')],
+    [read(ids0Row, 'hp') || 'HP', read(character, 'hp')],
+    [read(ids0Row, 'def') || 'def', read(character, 'def')],
+    [read(ids0Row, 'str') || 'str', read(character, 'str')],
+    [read(ids0Row, 'stamina') || 'stamina', read(character, 'stamina')],
+    [read(ids0Row, 'mp') || 'mp', read(character, 'mp')],
+    [read(ids0Row, 'dex_evasion') || 'dex_evasion', read(character, 'dex_evasion')],
+    [read(ids0Row, 'attack_speed') || 'attack_speed', read(character, 'attack_speed')],
+    [read(ids0Row, 'magic_power') || 'magic_power', read(character, 'magic_power')],
   ] as const
 
   const powerRows = [
@@ -943,8 +2088,10 @@ const frontDeathImage =
   )
 
   const randomTags = useMemo(() => {
-    const pool = tags.length ? [...tags] : []
-    return pool.sort(() => Math.random() - 0.5).slice(0, 3)
+    return tags
+      .slice(0, 3)
+      .map((tag) => String(tag).replace(/[#＃]/g, '').trim())
+      .filter(Boolean)
   }, [tags])
 
   const conditionRows = [
@@ -1064,7 +2211,8 @@ const frontDeathImage =
     const onScroll = () => {
       const y = window.scrollY || 0
       const max = document.documentElement.scrollHeight - window.innerHeight
-      setIsScrolled(y > 16)
+      setScrollY(y)
+      setScrollMax(max)
       setIsAtBottom(max <= 0 ? true : y >= max - 24)
     }
 
@@ -1076,7 +2224,7 @@ const frontDeathImage =
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [])
+  }, [view])
 
   useEffect(() => {
     return () => {
@@ -1103,30 +2251,111 @@ const frontDeathImage =
     }, 560)
   }
 
-  const handleStandClick = () => {
-    if (!allClosed || speechPool.length === 0) return
-    setSpeech(randomPick(speechPool))
+  const handleNameChangerClick = () => {
+    setNameSwapped((swapped) => !swapped)
   }
 
-  const closedGallery = (galleryClosed.length ? galleryClosed : [frontStandImage]).slice(0, 8)
-  const openGallery = galleryOpen.length ? galleryOpen : galleryClosed
+const safeGallery = useMemo(() => gallery ?? [], [gallery])
 
-  const backPortraitStyle: CSSProperties | undefined = backPortrait.reversed
-    ? { filter: 'invert(1) hue-rotate(180deg)' }
-    : undefined
+const closedGallerySource = useMemo(() => {
+  return safeGallery
+    /*TASITA*/
+    .filter((item) => {
+      const names = Object.entries(item)
+        .filter(([key]) => key.startsWith('ensemble'))
+        .map(([, value]) => String(value ?? '').trim())
 
-  return (
+      return (
+        names.includes(String(alias).trim()) ||
+        names.includes(String(suggestedAlias).trim()) ||
+        String(item.alias ?? '').trim() === String(alias).trim() ||
+        String(item.alias ?? '').trim() === String(suggestedAlias).trim()
+      )
+    })
+    /*TASITA*/
+    .filter((item) => Number(item.look) === 2)
+}, [safeGallery, alias, suggestedAlias])
+
+const closedGallery = useMemo(() => {
+  const seed = `${alias}|${suggestedAlias}|${closedGallerySource.length}`
+  const base = [...closedGallerySource]
+    .map((item, index) => ({
+      item,
+      score: hashText(
+        `${seed}|${index}|${item.url || item.urls || item.alias || ''}`,
+      ),
+    }))
+    .sort((a, b) => a.score - b.score)
+    .map(({ item }) => item)
+    .slice(0, 8)
+  if (!base.length) return []
+  const filled = [...base]
+  while (filled.length < 8) {
+    filled.push(base[filled.length % base.length])
+  }
+  return filled.slice(0, 8)
+}, [closedGallerySource, alias, suggestedAlias])
+
+const openGallery = safeGallery
+  .filter((item) => String(item.alias ?? '').trim() === String(suggestedAlias).trim())
+  .filter((item) => {
+    const look = Number(item.look)
+    return look >= 1 && look <= 6
+  })
+  /*TASITA*/
+
+const type1Gallery = openGallery.filter(
+  
+  (item) => String(item.type).trim() === '1'
+)
+
+const type2Gallery = openGallery.filter(
+  (item) => String(item.type).trim() === '2'
+)
+
+const type0Gallery = openGallery.filter(
+  (item) => String(item.type).trim() === '0'
+)
+const backPortraitStyle: CSSProperties | undefined = backPortrait.reversed
+  ? { filter: 'invert(1) hue-rotate(180deg)' }
+  : undefined
+
+const selectedGallerySrc = selectedGallery ? gallerySource(selectedGallery) : ''
+const standScrollRatio =
+  scrollMax > 0 ? clamp(scrollY / scrollMax, 0, 1) : 1
+const activeStandImage =
+  view === 'back' ? backPortrait.src || frontStandImage : frontStandImage
+const showHide = read(character, 'show_hide')
+const hiddenWhenShowHideZero = new Set([
+  'age_at_death',
+  'intent',
+  'premeditation',
+  'scars',
+  'cause_of_death',
+  'reason',
+  'weapon_used',
+  'killer',
+  'motive',
+  'awareness_of_death',
+  'mood',
+])
+
+return (
     <main
       className="mx-auto min-h-screen max-w-screen h-full w-full  px-3 pb-32 pt-16"
       style={{
         ...pageStyle,
-        color: 'var(--fg)', isolation: 'isolate'
+        color: 'var(--fg)',
+        position: 'relative',
+        overflowX: 'clip',
       }}
     >
+
       {transition === 'toBack' ? (
           <div
-          className="fixed inset-0 z-50 pointer-events-none"
+          className="fixed inset-0 pointer-events-none"
           style={{
+            zIndex: 1400,
             background: color,
             animation: 'dripDown .56s ease-out forwards',
           }}
@@ -1135,8 +2364,9 @@ const frontDeathImage =
 
       {transition === 'toFront' ? (
         <div
-          className="fixed inset-0 z-50 pointer-events-none"
+          className="fixed inset-0 pointer-events-none"
           style={{
+            zIndex: 1400,
             background: colorV,
             clipPath: 'circle(0% at calc(100% - 56px) 90px)',
             animation: 'radialGrow .56s ease-out forwards',
@@ -1144,60 +2374,65 @@ const frontDeathImage =
         />
       ) : null}
 
-      <header
-        className={[
-          'fixed left-0 right-0 top-0 z-40 border-b border-black/10 transition-all duration-300',
-        ].join(' ')}
-        style={{ position: 'fixed', left: 0,top: 0, zIndex: 40 ,minHeight:'56px',width:'50%',overflow:'hidden'}}
-      >
-        <div  className="box-wrap" 
-              style={{ position: 'relative', width: '10%', height: '100%' }}  >
-        
-        <div    className="mx-auto flex max-w-[760px] items-center justify-between px-3 py-3">
-          <Link id="top-logo" href="/characters/aleph" className="block text-[color:var(--fg)] cursor-default no-underline"
-                style={{ display: 'block', position: 'relative', width:'100%',height:'100%' ,color: 'var(--fg)', textDecoration: 'none' }}
-          >
-              <MaskIcon src={TITLE_LOGO}
-                style={{   width: '112px',   height: '112px', }}
-              />
-          </Link>
-
+<header
+  className={[
+    'fixed left-0 top-0 border-b border-black/10 transition-all duration-300',
+  ].join(' ')}
+  style={{
+    position: 'fixed',
+    left: 0,
+    top: 0,
+    zIndex: 1000,
+    minHeight: '56px',
+    width: 'auto',
+    overflow: 'visible',
+    pointerEvents: 'none',
+  }}
+>
+<div
+  className="box-wrap"
+  style={{
+    position: 'relative',
+    width: 'auto',
+    height: 'auto',
+    marginLeft: '-0.2em',
+    marginTop: '2.5em',
+    pointerEvents: 'auto',
+  }}
+>
+  <div
+    className="flex items-center"
+    style={{
+      width: '56px',
+      height: '56px',
+    }}
+  >
+    <Link
+  id="top-logo"
+  href="/characters/aleph"
+  className="block text-[color:var(--fg)] cursor-default no-underline"
+  style={{
+    display: 'block',
+    position: 'relative',
+    width: '112px',
+    height: '70px',
+    color: 'var(--fg)',
+    textDecoration: 'none',
+  }}
+>
+  <MaskIcon
+    src={TITLE_LOGO}
+    style={{
+      width: '112px',
+      height: '70px',
+    }}
+  />
+</Link>
   
         </div>
         </div>
       </header>
-      <div id="bottom-images" className="fixed bottom-0 right-0 rflow-visible" style={{ zIndex: '-1' }}>
-          <div className="relative overflow-visible">
-              <ClickableDiv
-                onClick={handleStandClick}
-                className="relative overflow-visible rounded-none"
-                aria-label="立ち絵を押すとしゃべる"
-              >
-                <img src={frontStandImage}
-                  alt="キャライラスト"
-                 className="
-                 right--100
-                 bottom-0
-                 h-screen
-                 w-auto
-                 object-contain
-                 pointer-events-none
-                 
-                absolute
-                  "
-                />   
-                <div
-                  className={[
-                    'absolute inset-0 transition-all duration-300',
-                    isScrolled ? 'bg-[color:var(--bg)]/10 backdrop-blur-[2px]' : 'bg-transparent',
-                  ].join(' ')}
-                />
-              </ClickableDiv>
-          </div>
-      </div>
-
-      <div style={{ height: '56px' }}></div>
-            ** head end **
+      <div style={{ height: '56px' }} />
 
         <ClickableDiv
         style={{
@@ -1207,6 +2442,7 @@ const frontDeathImage =
     position: 'fixed',
     right: '0',
     top: '0',
+    zIndex: 1000,
   }}
             onClick={() => switchView(view === 'private' ? 'front' : 'private')}
             className="grid h-7 w-7 place-items-center opacity-25"
@@ -1223,51 +2459,66 @@ const frontDeathImage =
     top: '0',
   }}
 />
-          </ClickableDiv> 
-フロント表示
+          </ClickableDiv>
+      {activeStandImage && view !== 'private' ? (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: '-20vh',
+            right: '-5vw',
+            height: '130vh',
+            zIndex: 0,
+            pointerEvents: 'none',
+            transform: `translateY(calc(${-standScrollRatio * 10}vh))`,
+            transition: 'transform 0.08s linear',
+          }}
+        >
+          <img
+            src={activeStandImage}
+            alt=""
+            style={{
+              display: 'block',
+              height: '100%',
+              width: 'auto',
+              maxWidth: 'none',
+              objectFit: 'contain',
+              ...(view === 'back' && backPortrait.reversed ? backPortraitStyle : {}),
+            }}
+          />
+        </div>
+      ) : null}
       {view === 'front' ? (
-        <div className="grid gap-4">
+        <div className="grid gap-4" style={{ position: 'relative', zIndex: 1 }}>
           <section className="grid gap-4">
             <div className="grid gap-4">
-              <div className="grid grid-cols-[44px_1fr_92px] items-start gap-3">
-                <ClickableDiv
-                  onClick={() => setView('front')}
-                  className="relative mt-1 h-11 w-11 shrink-0"
-                  aria-label="名前切り替え">
-                  <span className="absolute inset-1 grid place-items-center rounded-xl bg-current/10">
-                    <MaskIcon src={NAME_CHANGER} 
-                    style={{    width: 40,    height: 40,    display: 'inline-block', 
-                    }}/>
-                  </span>
-                </ClickableDiv>
-
-                <div className="min-w-0">
-                  <NameSwap
-                    alias={alias}
-                    tempSurname={tempSurname}
-                    givenName={givenName}
-                    tempSurnamePhonetic={tempSurnamePhonetic}
-                    givenNamePhonetic={givenNamePhonetic}
-                    origin={origin}
-                    onToggleView={() => switchView('back')}
-                  />
-                </div>
-
-                <ClickableDiv /*シンボルマーク*/
-                  id='front-symbol'
-                  onClick={() => switchView('back')}
-                  className="w-[92px] shrink-0 overflow-hidden"
-                  aria-label="表裏切り替え"
-                >
-                  <MaskIcon 
-                   src={frontSymbolImage} style={{
-    height: "7em", width: "7em" ,
-    color: 'var(--fg)',
-    display: 'inline-block',
-    right: '0',
-    top: '0',
-  }}/> 
-                </ClickableDiv>
+<div
+  style={{
+    width: '100%',
+    paddingLeft: '3em',
+    marginTop: '0.8em',
+  }}
+>
+  <div
+    style={{
+      position: 'relative',
+      width: '100%',
+    }}
+  >
+<NameSwap
+  alias={alias}
+  tempSurname={tempSurname}
+  givenName={givenName}
+  tempSurnamePhonetic={tempSurnamePhonetic}
+  givenNamePhonetic={givenNamePhonetic}
+  sex={sex}
+  symbolImage={frontSymbolImage}
+  swapped={nameSwapped}
+  onNameChangerClick={handleNameChangerClick}
+  showNameChanger={true}
+  showSex={false}
+  onSymbolClick={() => switchView('back')}/> 
+</div>
               </div>
 
             </div>
@@ -1279,7 +2530,7 @@ const frontDeathImage =
             open={openPanels.basic}
             onToggle={() => setOpenPanels((s) => ({ ...s, basic: !s.basic }))}
           >
-            <section className="grid gap-3     width:30%">aaa
+            <section className="grid gap-3">
               {basicRows.map(([label, value]) => (
                 <ValueLine key={label} label={label} value={value} />
               ))}
@@ -1289,214 +2540,65 @@ const frontDeathImage =
             </section>
           </SectionToggle>
 
-          <SectionToggle
-            icon="◀"
+          <SectionToggle 
+            icon="a◀aaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             side="left"
             open={openPanels.status}
             onToggle={() => setOpenPanels((s) => ({ ...s, status: !s.status }))}
           >
-            <section className="">
-              <div className=" gap-4 md:grid-cols-[1.1fr_0.9fr] md:items-start " style={{width:'30%'}}>
-
-                <div className=" gap-3 rounded-[24px] bg-white/5 p-3">
-                  <RadarChart
-                   items={radarItems}
-                   id="radar-chart" />
-                </div>
-
-                <div className="grid gap-4 pt-2">
-                  {rightBars.map(([label, value]) => (
-                    <StatBar key={label} label={label} value={value} />
-                  ))}
-                  {powerRows.map(([label, value]) => (
-                    <ValueLine key={label} label={label} value={value} />
-                  ))}
-                </div>
-              </div>
-
-              <div className="ml-auto grid w-full max-w-[60%] gap-2">
-                <ClickableDiv
-                   
-                  onClick={() => setOpenPanels((s) => ({ ...s, statusMore: !s.statusMore }))}
-                  className="flex items-center justify-end gap-2 text-sm font-bold"
-                >
-                  <span>showmore↴</span>
-                </ClickableDiv>
-
-                <div
-                  className={[
-                    'grid overflow-hidden transition-all duration-500 ease-out',
-                    openPanels.statusMore ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-                  ].join(' ')}
-                >
-                  <div className="overflow-hidden">
-                    <div className="grid gap-4 pt-1">
-                      <ClickableDiv
-                         
-                        onClick={() => setOpenPanels((s) => ({ ...s, statusMore: false }))}
-                        className="flex items-center justify-center gap-2"
-                        aria-label="showmoreを閉じる"
-                      >
-                        <MaskIcon src={SHOWMORE_UP} style={{
-                        width: 40,
-                        height: 40,
-                        display: 'inline-block',
-                       }}
-                      />
-                      </ClickableDiv>
-
-                      <div className="grid gap-4">
-                        <div className="grid gap-2">
-                          <div className="text-[12px] font-bold tracking-[0.1em]">近距離</div>
-                          {meleeRows.map(([label, value]) => (
-                            <ValueLine key={label} label={label} value={value} />
-                          ))}
-                        </div>
-
-                        <div className="grid gap-2">
-                          <div className="text-[12px] font-bold tracking-[0.1em]">中距離</div>
-                          {midRows.map(([label, value]) => (
-                            <ValueLine key={label} label={label} value={value} />
-                          ))}
-                        </div>
-
-                        <div className="grid gap-2">
-                          <div className="text-[12px] font-bold tracking-[0.1em]">遠距離</div>
-                          {longRows.map(([label, value]) => (
-                            <ValueLine key={label} label={label} value={value} />
-                          ))}
-                        </div>
-
-                        <div className="grid gap-2">
-                          <div className="text-[12px] font-bold tracking-[0.1em]">外野</div>
-                          {supportRows.map(([label, value]) => (
-                            <ValueLine key={label} label={label} value={value} />
-                          ))}
-                        </div>
-
-                        <div className="grid gap-2">
-                          <div className="text-[12px] font-bold tracking-[0.1em]">武器</div>
-                          <ValueLine label="武器種類" value={signatureWeapon} />
-                          <div className="flex items-center justify-center">
-                            {weaponImage ? (
-                              <img
-                                src={weaponImage}
-                                alt="武器見た目"
-                                className="max-h-[180px] object-contain"
-                              />
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-
-                      <ClickableDiv
-                         
-                        onClick={() => setOpenPanels((s) => ({ ...s, statusMore: false }))}
-                        className="flex items-center justify-end gap-2"
-                        aria-label="showmoreを閉じる"
-                      >
-                        <MaskIcon src={SHOWMORE_DOWN} style={{
-                          width: 40,
-                          height: 40,
-                          display: 'inline-block',
-                       }}
-                      />
-                      </ClickableDiv>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
+            <FrontStatusPanel
+              radarItems={radarItems}
+              rightBars={rightBars}
+              powerRows={powerRows}
+              meleeRows={meleeRows}
+              midRows={midRows}
+              longRows={longRows}
+              supportRows={supportRows}
+              signatureWeapon={signatureWeapon}
+              weaponImage={weaponImage}
+              moreOpen={openPanels.statusMore}
+              onToggleMore={() =>
+                setOpenPanels((state) => ({ ...state, statusMore: !state.statusMore }))
+              }
+            />
           </SectionToggle>
-*****************************************************
-          <section className="grid gap-3">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4" style={{ 
-              display: 'grid',
-              gridTemplateColumns: '20% 20% 20% 20%',
-              gap: '3px',
-              width: '50%',
-              
+          <div
+            className="grid gap-4"
+            style={{
+              width: '100%',
             }}
+          >
+            <FrontGallery
+              preview={closedGallery}
+              type0Items={type0Gallery}
+              type1Items={type1Gallery}
+              type2Items={type2Gallery}
+              open={openPanels.galleryMore}
+              onToggle={() =>
+                setOpenPanels((state) => ({ ...state, galleryMore: !state.galleryMore }))
+              }
+              onSelect={setSelectedGallery}
+            />
+          </div>
+
+          {!openPanels.galleryMore ? (
+            <SectionToggle
+              icon="▶"
+              side="right"
+              open={openPanels.tags}
+              onToggle={() => setOpenPanels((s) => ({ ...s, tags: !s.tags }))}
             >
-              {closedGallery.map((src, i) => (
-                <GalleryTile key={`${src}-${i}`} src={src} />
-              ))}
-            </div>
-
-            <ClickableDiv
-               
-              onClick={() => setOpenPanels((s) => ({ ...s, galleryMore: !s.galleryMore }))}
-              className="flex items-center justify-end gap-2 text-sm font-bold"
-            >
-              <span>showmore↴</span>
-            </ClickableDiv>
-
-            <div
-              className={[
-                'grid overflow-hidden transition-all duration-500 ease-out',
-                openPanels.galleryMore ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-              ].join(' ')}
-            >
-              <div className="overflow-hidden">
-                <div className="grid gap-3 pt-1">
-                  <ClickableDiv
-                     
-                    onClick={() => setOpenPanels((s) => ({ ...s, galleryMore: false }))}
-                    className="flex items-center justify-center gap-2"
-                    aria-label="ギャラリーを閉じる"
-                  >
-                    <MaskIcon src={SHOWMORE_UP} style={{
-                      width: 40,
-                      height: 40,
-                      display: 'inline-block',
-                    }}
-                  />
-                  </ClickableDiv>
-
-                  
-
-                  <div className="grid gap-2">
-                    <div className="text-[12px] font-bold tracking-[0.1em]">stamp</div>
-                  </div>
-
-                  <ClickableDiv
-                     
-                    onClick={() => setOpenPanels((s) => ({ ...s, galleryMore: false }))}
-                    className="flex items-center justify-end gap-2"
-                    aria-label="ギャラリーを閉じる"
-                  >
-                    <MaskIcon src={SHOWMORE_DOWN} style={{
-                      width: 40,
-                      height: 40,
-                      display: 'inline-block',
-                    }}
-                  />
-                  </ClickableDiv>
+              <div className="tag-area">
+                <div className="tag-slab">
+                  {randomTags.map((tag, i) => (
+                    <div key={`${tag}-${i}`} className="tag-slab__item">
+                      {tag}
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-          </section>
-
-          <SectionToggle
-            icon="▶"
-            side="right"
-            open={openPanels.tags}
-            onToggle={() => setOpenPanels((s) => ({ ...s, tags: !s.tags }))}
-          >
-            <section className="grid gap-2">
-              {randomTags.map((tag, i) => (
-                <div
-                  key={`${tag}-${i}`}
-                  className="inline-block w-fit rounded-[14px] bg-[color:var(--fg)] px-3 py-1.5 text-[14px]"
-                  style={{
-                    color: 'var(--bg)',
-                  }}
-                >
-                  {tag}
-                </div>
-              ))}
-            </section>
-          </SectionToggle>
+            </SectionToggle>
+          ) : null}
 
           <SectionToggle
             icon="▶"
@@ -1522,16 +2624,16 @@ const frontDeathImage =
             </section>
           </SectionToggle>
 
+          <section className="related-area overflow-x-auto" style={{ marginRight: '16px' }}>
+            <RelatedBubble items={displayCards} />
+          </section>
+
           <SectionToggle
             icon="◀"
             side="left"
             open={openPanels.dialogue}
             onToggle={() => setOpenPanels((s) => ({ ...s, dialogue: !s.dialogue }))}
           >
-          <section className="overflow-x-auto"  style={{ marginRight: '16px' }}>
-          <RelatedBubble items={displayCards} />
-          </section>
-          
             <section className="grid gap-3">
               <div className="grid gap-3 md:grid-cols-[132px_1fr] md:items-start">
                 <div className="grid gap-2">
@@ -1685,105 +2787,87 @@ const frontDeathImage =
 
         </div>
       ) : null}
-バック表示
+
       {view === 'back' ? (
-        <div className="grid gap-4">
+        <div className="grid gap-4" style={{ position: 'relative', zIndex: 1 }}>
           <section className="grid gap-4">
             <div className="border-b border-[color:var(--line)] pb-3">
-              <div className="flex items-start gap-3">
-                <ClickableDiv
-                   
-                  onClick={() => switchView('front')}
-                  className="relative mt-1 h-11 w-11 shrink-0"
-                  aria-label="表へ戻る"
-                >
-                   <span className="absolute inset-1 grid place-items-center rounded-xl bg-current/10">
-                    <MaskIcon src={NAME_CHANGER} style={{
-                      width: 40,
-                      height: 40,
-                      display: 'inline-block',
-                    }}
-                  />
-                  </span>
-                </ClickableDiv>
+              <div className="grid grid-cols-[1fr] items-center gap-3">
 
-                <div className="min-w-0 flex-1" /*名前*/
-                >
-                  <div className="text-[9px] leading-5 opacity-75">
-                    {surnamePhonetic} {givenNamePhonetic}
-                  </div>
-                  <div className="text-[12px] leading-5 opacity-85">
-                    {surname} {givenName}
-                  </div>
-                  <div className="text-[12px] leading-5 opacity-85">
-                    {sex} 
-                  </div>
-                </div>
-
-                <ClickableDiv /*シンボルマーク*/
-                  id='front-symbol'                   
-                  onClick={() => switchView('front')}
-                  className="mt-1 overflow-hidden"
-                  aria-label="表裏切り替え"
-                >
-<MaskIcon 
-class='front-symbol'
-                   src={frontSymbolImage} style={{
-    height: "7em", width: "7em" ,
-    color: 'var(--fg)',
-    display: 'inline-block',
-    right: '0',
-    top: '0',
-  }}
-/>                 </ClickableDiv>
-              </div>
+<NameSwap
+  alias={alias}
+  tempSurname={surname}
+  givenName={givenName}
+  tempSurnamePhonetic={surnamePhonetic}
+  givenNamePhonetic={givenNamePhonetic}
+  sex={sex}
+  symbolImage={frontSymbolImage}
+  swapped
+  showNameChanger={false}
+  showSex={true}
+  onSymbolClick={() => switchView('front')}
+/>
+          </div>
             </div>
 
             <div className="text-[12px] leading-5 opacity-85">
-                        種族
-
-              <MaskIcon 
-                    src={frontRaceImage} style={{
-                    height: "7em", width: "7em" ,
-                    color: 'var(--fg)',
-                    display: 'inline-block',
-                    right: '0',
-                    top: '0',
-}}
-              />     
+              種族
+              <MaskIcon
+                src={frontRaceImage}
+                style={{
+                  height: '7em',
+                  width: '7em',
+                  color: 'var(--fg)',
+                  display: 'inline-block',
+                }}
+              />
             </div>
 
-           <div className="gap-3">
-            {[
-                  'element_affinity',
-                  'show_hide',
-                  'age_at_death',
-                  'intent',
-                  'premeditation',
-                  'scars',
-                ].filter((field) => read(character, field))
-              .map((field) => (
-                <ValueLine
-                  key={field}
-                  label={read(ids0Row, field)}
-                  value={read(character, field)}
-                />
-              ))}
+            <div className="grid gap-3">
+              {[
+                'element_affinity',
+                'show_hide',
+                'age_at_death',
+                'intent',
+                'premeditation',
+                'scars',
+                'cause_of_death',
+                'reason',
+                'weapon_used',
+                'killer',
+                'awareness_of_death',
+                'mood',
+              ]
+                .filter((field) => {
+                  if (showHide === '0' && hiddenWhenShowHideZero.has(field)) {
+                    return false
+                  }
+                  return exists(read(character, field))
+                })
+                .map((field) => (
+                  <ValueLine
+                    key={field}
+                    label={read(ids0Row, field)}
+                    value={read(character, field)}
+                  />
+                ))}
             </div>
           </section>
 
-          <div className="gap-3">
+          <div className="grid gap-3">
             <ValueLine label="家族" value={read(character, 'family')} />
             <ValueLine label="背景" value={read(character, 'background')} />
             <ValueLine label="好き" value={read(character, 'likes')} />
             <ValueLine label="嫌い" value={read(character, 'dislikes')} />
-            <ValueLine label="動機" value={read(character, 'motive')} />
+            {showHide === '0' && hiddenWhenShowHideZero.has('motive') ? null : (
+              <ValueLine label="動機" value={read(character, 'motive')} />
+            )}
           </div>
         </div>
       ) : null}
-プライベート
+
       {view === 'private' ? (
-        <div className="grid gap-4 bg-white text-black">
+        <div className="grid gap-4 bg-white text-black" style={{ position: 'relative', zIndex: 1 }}>
           <section className="grid gap-4">
             <div className="border-b border-black/10 pb-3">
               <div className="flex items-start gap-3">
@@ -1827,48 +2911,61 @@ class='front-symbol'
           </section>
         </div>
       ) : null}
-共通
-ボトム
-      <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2">
-        
-        <ClickableDiv           
+
+      <div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2" style={{ zIndex: 1000 }}>
+        <ClickableDiv
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="grid h-11 w-11 place-items-center rounded-full bg-[color:var(--fg)]"
-          style={{ color: 'var(--bg)' }}
+          className="grid place-items-center rounded-full bg-[color:var(--fg)]"
+          style={{ color: 'var(--bg)', width: '20vw', minWidth: '120px', maxWidth: '260px', height: '72px' }}
           aria-label="上へ戻る"
         >
-          <MaskIcon src={PAGE_UP} style={{
-              fontSize:'40px',
-              width:140,    height: 100,
+          <MaskIcon
+            src={PAGE_UP}
+            style={{
+              width: '70%',
+              height: '70%',
               display: 'inline-block',
-              }}
-          />
-
-        </ClickableDiv>
-      <div id="bottom-images" className="fixed bottom-0 right-0 rflow-visible" 
-          style={{ zIndex: '-1',margin:'0 auto',
-    display: 'block'
-    ,left: 0
-    ,right: 0
-    ,width: '100%'
-    ,textAlign: 'right'
-           }}>
-        {isAtBottom ? (
-          <a
-            href="#smalltalk"
-            style={{ color: 'var(--fg)' }}
-            className="inline-flex items-right gap-1 text-[5px] font-bold tracking-[0.08em] "
-          >
-            <MaskIcon src={KOBANASHI} style={{
-            width: '10em', height: '10em',      color: 'currentColor',margin:'10 auto',
             }}
-        />
-          </a>
-        ) : null}
+          />
+        </ClickableDiv>
+
+        <div
+          id="bottom-images"
+          className="fixed bottom-4 right-4 overflow-visible"
+          style={{
+            zIndex: 1000,
+            pointerEvents: isAtBottom ? 'auto' : 'none',
+          }}
+        >
+          {isAtBottom ? (
+            <a
+              id="smalltalk"
+              href="#smalltalk"
+              style={{ color: 'var(--fg)' }}
+              className="inline-flex items-center gap-1 text-[5px] font-bold tracking-[0.08em]"
+            >
+              <MaskIcon
+                src={KOBANASHI}
+                style={{
+                  width: '10em',
+                  height: '10em',
+                  color: 'currentColor',
+                }}
+              />
+            </a>
+          ) : null}
+        </div>
       </div>
-    </div>  
 
       {speech ? <SpeechBubble source={speech.key} text={speech.text} /> : null}
-    </main>
+      {selectedGallerySrc ? (
+        <GalleryLightbox
+          src={selectedGallerySrc}
+          onClose={() => setSelectedGallery(null)}
+          backdropColor={view === 'front' ? colorV : view === 'back' ? color : '#ffffff'}
+        />
+      ) : null}
+</main>
   )
 }
+
