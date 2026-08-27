@@ -490,6 +490,149 @@ button{
   border:0;
 }
 
+/* Character database field frames. Labels are supplied by the ids=0 row. */
+.field-slashbox,
+.field-blurrybox1,
+.field-blurrybox2,
+.field-blurrybox3,
+.field-blurrybox4{
+  position:relative;
+  width:min(100%, 46rem);
+  min-width:0;
+  margin:1.15em 0 .4em 3em;
+  border:1.2px solid var(--fg);
+  border-radius:.75em;
+  color:var(--fg);
+}
+.field-slashbox {
+  display: grid;
+  grid-template-columns: 4.8em 6em;
+  width: fit-content;
+  min-width: 9em;
+  margin: 1.15em 0 .4em 2em;
+  border: 1px solid var(--fg);
+  border-radius: 0;
+  overflow: hidden;
+}
+.field-slashbox .field-label{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+    text-align:center;
+  margin-top:-1px;
+  margin-bottom:-1px;
+  padding:.55em 1.1em .55em .7em;
+  background:var(--fg);
+  color:var(--bg);
+  clip-path:polygon(0 0,100% 0,80% 100%,0 100%);
+  z-index:1;
+    white-space: nowrap;
+}
+.field-slashbox .field-value{
+  display:flex;
+  align-items:center;
+    justify-content:center;
+  min-width:0;
+  padding:.55em 1em .55em .2em;
+  overflow-wrap:anywhere;
+    white-space: nowrap;
+}
+.field-blurrybox1,
+.field-blurrybox2,
+.field-blurrybox3,
+.field-blurrybox4{
+  min-height:3.2em;
+  padding:1.05em 1em .8em;
+  background:color-mix(in srgb,var(--bg) 75%,transparent);
+  box-shadow:0 0 .8em color-mix(in srgb,var(--fg) 32%,transparent);
+  backdrop-filter:blur(8px);
+}
+.field-blurrybox1 .field-label,
+.field-blurrybox2 .field-label,
+.field-blurrybox4 .field-label{
+  position:absolute;
+  left:-2em;
+  top:-.8em;
+  z-index:1;
+  padding:.28em .7em;
+  border-radius:.45em;
+  background:var(--fg);
+  color:var(--bg);
+  line-height:1.1;
+  white-space:nowrap;
+}
+.field-blurrybox1 .field-value,
+.field-blurrybox2 .field-value,
+.field-blurrybox4 .field-value{
+  display:block;
+  min-width:0;
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
+.field-blurrybox2 .field-label{ border:0; }
+.field-blurrybox3{
+  display:grid;
+  gap:.65em;
+  padding:.85em 1em;
+}
+.field-blurrybox3 .field-label{
+  width:fit-content;
+  padding:.2em .55em;
+  color:var(--fg);
+  background:color-mix(in srgb,var(--bg) 75%,transparent);
+  line-height:1.1;
+}
+.field-blurrybox3 .field-value{
+  min-height:2.4em;
+  padding:.7em;
+  border:1px solid var(--fg);
+  border-radius:.5em;
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
+.field-blurrybox4 .field-label{
+  border-radius:0;
+  clip-path:polygon(0 0,100% 0,85% 100%,0 100%);
+  padding-right:1.35em;
+}
+.field-underline{
+  display:flex;
+  align-items:baseline;
+  gap:.65em;
+  width:fit-content;
+  max-width:100%;
+  padding-bottom:.1em;
+}
+.field-underline > :first-child{ font-size:.78em; }
+.field-underline > :last-child{
+  min-width:10em;
+  max-width:100%;
+  padding-bottom:.12em;
+  border-bottom:.2em solid var(--fg);
+  overflow-wrap:anywhere;
+}
+.field-reverse{
+  display:grid;
+  grid-template-columns:minmax(6em,auto) minmax(0,1fr);
+  gap:.75em;
+  width:fit-content;
+  max-width:100%;
+  padding:.55em .8em;
+  background:var(--fg);
+  color:var(--bg);
+  overflow-wrap:anywhere;
+}
+.field-slashbox .field-label,
+.field-blurrybox1 .field-label,
+.field-blurrybox2 .field-label,
+.field-blurrybox3 .field-label,
+.field-blurrybox4 .field-label,
+.field-reverse > :first-child,
+.field-underline > :first-child {
+  font-size: 18px;
+  font-weight: 700;
+}
+
 .condition-area{
   margin-top:18px;
   width:min(100%, 60%);
@@ -674,32 +817,24 @@ button{
 
 .profile-row {
   display: grid;
-  grid-template-columns: 63px 1fr;
+  grid-template-columns: 3em 6em;
   min-height: 42px;
-
   border: 2px solid currentColor;
   overflow: hidden;
-
-  width: min(200px, 90%);
-
-  margin: 8px 25;
+  width: fit-content;
+  margin: 8px 25px;
 }
-.profile-row__label{/*題目・項目名*/
-  position:relative;
 
-  display:flex;
-  align-items:center;
-
-  background:var(--fg);
-  color:var(--bg);
-
-  font-size:18px;
-  font-weight:700;
-  
+.profile-row__label {
+  position: relative;
+  display: flex;
+  align-items: center;
   justify-content: center;
-
-    position:relative;
-  z-index:1;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 50px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .profile-row__label::after {

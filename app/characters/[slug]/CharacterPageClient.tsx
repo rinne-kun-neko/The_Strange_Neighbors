@@ -1,5 +1,5 @@
 // app/characters/[slug]/CharacterPageClient.tsx
-/*見れてたら「にゃんこかわいい」って言ってね*/
+/*見れてたら「にゃんこだいすき」って言ってね*/
 'use client' // Next.jsのClient Componentとして実行
 
 // Next.jsのページ遷移用コンポーネント
@@ -28,12 +28,12 @@ type Row = Record<string, unknown>
   [key: `ensemble${number}`]: string | null
 }/*tasita*/
 
-// 関連キャラクターカード
 type RelatedCard = {
-  label: string      // 表示名
-  subLabel?: string  // 補足説明
-  href?: string | null // 遷移先
-   color?: string
+  label: string
+  hoverLabel?: string
+  subLabel?: string
+  href?: string | null
+  color?: string
 }
 
 // 吹き出し用セリフ
@@ -58,7 +58,20 @@ const SHOWMORE_DOWN =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/showmore_downer.svg'
 const PAGE_UP =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/pageup.svg'
-
+const ZODIAC_IMAGES: Record<string, string> = {
+  '♈': '/aries.svg',
+  '♉': '/taurus.svg',
+  '♊': '/gemini.svg',
+  '♋': '/cancer.svg',
+  '♌': '/leo.svg',
+  '♍': '/virgo.svg',
+  '♎': '/libra.svg',
+  '♏': '/scorpio.svg',
+  '♐': '/sagittarius.svg',
+  '♑': '/capricorn.svg',
+  '♒': '/aquarius.svg',
+  '♓': '/pisces.svg',
+}
 
   /**
  * シート値を安全に取得
@@ -73,7 +86,7 @@ function read(row: Row | null | undefined, key: string) {
   const value = row?.[key]
   if (value === null || value === undefined) return ''
   const text = String(value).trim()
-  if (text === '' || text === '-' || text === '－') return ''
+  if (text === '' || text === '-' || text === '－' || text === 'ー' || text.toUpperCase() === 'NULL') return ''
   return text
 }
 /** 値が存在するか判定 */
@@ -220,7 +233,7 @@ function SectionToggle({
       <ClickableDiv
         onClick={onToggle}
         className={[
-          'flex w-full items-center gap-2 py-1 cursor-pointer',
+          'flex w-full items-center gap-2 py-1',
           side === 'left'
             ? 'justify-start'
             : 'justify-end',
@@ -232,24 +245,26 @@ function SectionToggle({
       >
         {side === 'left' ? (
           <>
-<div
+           <span
   aria-hidden="true"
-style={{
-  display: 'block',
-  width: '1em',
-  height: '1em',
-  backgroundColor: 'var(--fg)',
-  maskImage: 'url("/triangle.png")',
-  WebkitMaskImage: 'url("/triangle.png")',
-  maskRepeat: 'no-repeat',
-  WebkitMaskRepeat: 'no-repeat',
-  maskPosition: 'center',
-  WebkitMaskPosition: 'center',
-  maskSize: 'contain',
-  transform: open ? 'scaleX(1)' : 'scaleX(-1)',
-  transformOrigin: 'center',
-  transition: 'transform 0.3s ease',
-}}
+  style={{
+    display: 'block',
+    width: '1.15em',
+    height: '1.15em',
+    backgroundColor: 'var(--fg)',
+    WebkitMaskImage: "url('/triangle.png')",
+    maskImage: "url('/triangle.png')",
+    WebkitMaskRepeat: 'no-repeat',
+    maskRepeat: 'no-repeat',
+    WebkitMaskPosition: 'center',
+    maskPosition: 'center',
+    WebkitMaskSize: 'contain',
+    maskSize: 'contain',
+    transition: 'transform 300ms ease',
+    transform: open
+  ? 'translateX(0) scaleX(-1)'
+  : 'translateX(-0.2em)',
+  }}
 />
             {label ? (
               <span className="tracking-[0.08em]">
@@ -266,32 +281,38 @@ style={{
             ) : null}
 
             <span
-              aria-hidden="true"
-              style={{
-                display: 'inline-block',
-                width: '40px',
-                height: '40px',
-                fontSize: '40px',
-                lineHeight: '40px',
-                textAlign: 'center',
-                transform: open ? 'scaleX(-1)' : 'scaleX(1)',
-                transformOrigin: 'center',
-                transition: 'transform 0.3s ease',
-              }}
-            >
-              {icon}
-            </span>
+  aria-hidden="true"
+  style={{
+    display: 'block',
+    width: '1.15em',
+    height: '1.15em',
+    backgroundColor: 'var(--fg)',
+    WebkitMaskImage: "url('/triangle.png')",
+    maskImage: "url('/triangle.png')",
+    WebkitMaskRepeat: 'no-repeat',
+    maskRepeat: 'no-repeat',
+    WebkitMaskPosition: 'center',
+    maskPosition: 'center',
+    WebkitMaskSize: 'contain',
+    maskSize: 'contain',
+    transition: 'transform 300ms ease',
+transform: open
+  ? 'translateX(0)'
+  : 'translateX(0.2em) scaleX(-1)',
+  }}
+/>
           </>
         )}
       </ClickableDiv>
 
       <div
-        className={[
-          'grid overflow-hidden transition-all duration-500 ease-out',
-          open
-            ? 'grid-rows-[1fr] opacity-100'
-            : 'grid-rows-[0fr] opacity-0',
-        ].join(' ')}
+        className="grid overflow-hidden"
+        style={{
+          gridTemplateRows: open ? '1fr' : '0fr',
+          opacity: open ? 1 : 0,
+          transform: open ? 'translateX(0)' : `translateX(${side === 'left' ? '-1.5em' : '1.5em'})`,
+          transition: 'grid-template-rows 500ms ease-out, opacity 350ms ease-out, transform 500ms ease-out',
+        }}
       >
         <div className="min-h-0 overflow-hidden">
           <div className="grid gap-2">
@@ -320,7 +341,7 @@ function ShowMoreToggle({
     <ClickableDiv
       onClick={onToggle}
       className={[
-        'flex items-center gap-2 text-sm font-bold cursor-pointer',
+        'flex items-center gap-2 text-sm font-bold',
         align === 'end'
           ? 'ml-auto justify-end'
           : align === 'center'
@@ -390,6 +411,7 @@ function NameSwap({
   showNameChanger,
   showSex,
   onSymbolClick,
+  underlineUnits = 10,
 }: {
   alias: string
   tempSurname: string
@@ -403,7 +425,16 @@ function NameSwap({
   showNameChanger: boolean
   showSex: boolean
   onSymbolClick?: () => void
+  underlineUnits?: 10 | 11
 }) {
+  // 表裏どちらでも同じ骨組みを使い、条件だけで表示を切り替える
+  const initialSwappedRef = useRef(swapped)
+  const [nameAnimationReady, setNameAnimationReady] = useState(false)
+
+  useEffect(() => {
+    if (swapped !== initialSwappedRef.current) setNameAnimationReady(true)
+  }, [swapped])
+
   const hasTempSurname = Boolean(tempSurname)
   const hasGivenName = Boolean(givenName)
   
@@ -420,33 +451,24 @@ function NameSwap({
   const givenNameOnly =
     !hasTempSurname && hasGivenName
 
-  // 仮姓＋仮名
   const fullTempName =
     hasTempSurname && hasGivenName
   const aliasOnlyBack = !hasTempSurname && !hasGivenName
-  const underlineLength = showSex ? '11em' : '10em'
+  // 名前文字サイズの基準に合わせた下線長
+  const underlineLength = underlineUnits === 11 ? 'min(77vw, 440px)' : 'min(70vw, 400px)'
 
   return (
     <div
       style={{
         width: '100%',
-        paddingLeft: '3em',
+        paddingLeft: '1.5em',
         minHeight: '7em',
       }}
     >
-      {/*
-        名前セット全体。
-
-        左から：
-        ネームチェンジ / 名前 / SEX / シンボル
-
-        SEXがないFRONTでも列そのものは残す。
-        これによってFRONT/BACKで名前の中心位置が完全に一致する。
-      */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `6em ${underlineLength} 3em 3.5em`,
+          gridTemplateColumns: `3.5em ${underlineLength} 0.5em 3.5em`,
           columnGap: '0.5em',
           alignItems: 'center',
           width: 'max-content',
@@ -454,10 +476,9 @@ function NameSwap({
           minHeight: '7em',
         }}
       >
-        {/* ネームチェンジ */}
         <div
           style={{
-            width: '6em',
+            width: '3.5em',
             height: '7em',
             display: 'flex',
             alignItems: 'center',
@@ -466,7 +487,7 @@ function NameSwap({
         >
           {showNameChanger && hasNameChange && onNameChangerClick ? (
             <ClickableDiv
-onClick={() => onNameChangerClick?.()}
+              onClick={() => onNameChangerClick?.()}
               ariaLabel="名前切り替え"
               style={{
                 cursor: 'pointer',
@@ -487,7 +508,6 @@ onClick={() => onNameChangerClick?.()}
           ) : null}
         </div>
 
-        {/* 名前 */}
         <div
           style={{
             position: 'relative',
@@ -496,19 +516,6 @@ onClick={() => onNameChangerClick?.()}
             overflow: 'hidden',
           }}
         >
-          {/*
-            名前表示エリア。
-
-            ルビ
-            ↓
-            名前
-            ↓
-            下線
-
-            ここから名前が飛び出さないように overflow:hidden。
-          */}
-
-          {/* ルビ */}
           <div
             style={{
               position: 'absolute',
@@ -581,7 +588,6 @@ onClick={() => onNameChangerClick?.()}
             ) : null}
           </div>
 
-          {/* 名前本体 */}
           <div
             style={{
               position: 'absolute',
@@ -594,7 +600,6 @@ onClick={() => onNameChangerClick?.()}
               justifyContent: 'center',
             }}
           >
-            {/* ALIAS */}
             <div
               style={{
                 position: 'absolute',
@@ -606,8 +611,9 @@ onClick={() => onNameChangerClick?.()}
                   ? 'translateY(2.6em)'
                   : 'translateY(0)',
                 opacity: swapped ? 0 : 1,
-                transition:
-                  'transform 0.5s ease, opacity 0.5s ease',
+                animation: nameAnimationReady
+                  ? (swapped ? 'nameFilmOut 560ms cubic-bezier(.22,.75,.18,1) both' : 'nameFilmIn 560ms cubic-bezier(.22,.75,.18,1) both')
+                  : 'none',
               }}
             >
               <div
@@ -623,7 +629,6 @@ onClick={() => onNameChangerClick?.()}
               </div>
             </div>
 
-            {/* 仮姓＋仮名 */}
             <div
               style={{
                 position: 'absolute',
@@ -635,8 +640,9 @@ onClick={() => onNameChangerClick?.()}
                   ? 'translateY(0)'
                   : 'translateY(-2.6em)',
                 opacity: swapped ? 1 : 0,
-                transition:
-                  'transform 0.5s ease, opacity 0.5s ease',
+                animation: nameAnimationReady
+                  ? (swapped ? 'nameFilmIn 560ms cubic-bezier(.22,.75,.18,1) both' : 'nameFilmOut 560ms cubic-bezier(.22,.75,.18,1) both')
+                  : 'none',
               }}
             >
               {fullTempName ? (
@@ -735,7 +741,6 @@ onClick={() => onNameChangerClick?.()}
             </div>
           </div>
 
-          {/* 名前の真下の下線 */}
           <div
             style={{
               position: 'absolute',
@@ -747,14 +752,13 @@ onClick={() => onNameChangerClick?.()}
               background: 'var(--fg)',
             }}
           >
-            {/* SEXはBACKだけ。下線の右端に乗せる */}
             {showSex ? (
               <span
                 style={{
                   position: 'absolute',
                   right: 0,
-                  bottom: '0.2em',
-                  fontSize: '1.25em',
+                  bottom: '0.35em',
+                  fontSize: 'clamp(30px, 5.5vw, 40px)',
                   fontWeight: 900,
                   lineHeight: 1,
                   whiteSpace: 'nowrap',
@@ -767,7 +771,6 @@ onClick={() => onNameChangerClick?.()}
           </div>
         </div>
 
-        {/* SEX用の空き列 */}
         <div
           style={{
             width: '3em',
@@ -775,7 +778,6 @@ onClick={() => onNameChangerClick?.()}
           }}
         />
 
-        {/* シンボル */}
         <div
           style={{
             width: '3.5em',
@@ -821,7 +823,7 @@ function ValueLine({
   label: string
   value?: string
 }) {
-  if (!value) return null
+  if (!value || !label) return null
 
   return (
     <div className="profile-row">
@@ -832,6 +834,94 @@ function ValueLine({
       <div className="profile-row__value">
         {value}
       </div>
+    </div>
+  )
+}
+type LineVariant = 'slashbox' | 'underline' | 'blurrybox1' | 'blurrybox2' | 'blurrybox3' | 'blurrybox4' | 'reverse'
+
+function BirthdayValueLine({
+  character,
+  ids0Row,
+}: {
+  character: Row
+  ids0Row: Row | null
+}) {
+  const birthMonth = read(character, 'birth_month')
+  const birthDay = read(character, 'birth_day')
+  const zodiac = read(character, 'zodiac')
+  const zodiacImage = ZODIAC_IMAGES[zodiac]
+  const label = read(ids0Row, 'birth_month') || '誕生日'
+
+  if (!birthMonth && !birthDay && !zodiac) return null
+
+  return (
+<div className="field-slashbox">
+  <span className="field-label">
+    {read(ids0Row, 'birth_month') || '誕生日'}
+  </span>
+
+      <div className="profile-row__value">
+        <span>{birthMonth}/{birthDay}</span>
+
+        {zodiacImage ? (
+          <MaskIcon
+            src={zodiacImage}
+            ariaLabel="星座"
+            style={{
+              width: '1.15em',
+              height: '1.15em',
+              color: 'var(--fg)',
+              display: 'inline-block',
+              marginLeft: '0.35em',
+              verticalAlign: 'middle',
+            }}
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+
+function DbValueLine({
+  field,
+  character,
+  ids0Row,
+  variant = 'slashbox',
+}: {
+  field: string
+  character: Row
+  ids0Row: Row | null
+  variant?: LineVariant
+}) {
+  const label = read(ids0Row, field)
+  const value = read(character, field)
+  if (!value || !label) return null
+
+  if (variant === 'underline') {
+    return (
+      <div className="field-underline">
+        <span>{label}</span>
+        <span>{value}</span>
+      </div>
+    )
+  }
+
+  if (variant === 'reverse') {
+    return (
+      <div className="field-reverse">
+        <span>{label}</span>
+        <span>{value}</span>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className={`field-${variant}`}
+    >
+      <span className="field-label">{label}</span>
+      <span className="field-value">{value}</span>
     </div>
   )
 }
@@ -870,65 +960,19 @@ function StatBar({
   label: string
   value?: string | number | null
 }) {
-  if (
-    value == null ||
-    value === '' ||
-    value === '-' ||
-    value === 'ー' ||
-    value === 'NULL'
-  ) {
-    return null
-  }
-
+  if (!label || !exists(value)) return null
   const n = Number(value)
   if (!Number.isFinite(n)) return null
-
   const isSmall = label === 'コミュ力' || label === '外見'
   const baseMax = isSmall ? 18 : 100
   const percent = Math.max(0, (n / baseMax) * 100)
-  const overflow = percent > 100
+  const overflow = percent >= 100
 
   return (
-    <div
-      className="grid items-center gap-3"
-      style={{
-        gridTemplateColumns: '4.5rem minmax(0, 1fr)',
-        minWidth: 0,
-      }}
-    >
-      <div
-        className="text-right text-[11px] font-bold tracking-[0.08em]"
-        style={{
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          color: 'var(--fg)',
-        }}
-      >
-        {label}
-      </div>
-
-      <div
-        style={{
-          minWidth: 0,
-          height: 14,
-          border: '1px solid color-mix(in srgb, var(--fg) 35%, transparent)',
-          borderRadius: 999,
-          overflow: 'hidden',
-          position: 'relative',
-          background: 'color-mix(in srgb, var(--fg) 8%, transparent)',
-        }}
-      >
-        <div
-          style={{
-            width: `${Math.min(percent, 100)}%`,
-            minWidth: percent > 0 ? 4 : 0,
-            height: '100%',
-            background: 'var(--fg)',
-            borderRadius: overflow ? 999 : '999px 0 0 999px',
-            transition: 'width 0.5s ease',
-          }}
-        />
+    <div style={{ display: 'grid', gridTemplateColumns: '5.5em minmax(0,1fr)', alignItems: 'center', gap: '0.7em', minWidth: 0 }}>
+      <div style={{ color: 'var(--fg)', fontSize: '0.82em', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{label}</div>
+      <div style={{ position: 'relative', width: '100%', height: '1em', minHeight: 10, border: '1px solid var(--fg)', borderRadius: 999, overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 75%, var(--fg) 25%)' }}>
+        <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${Math.min(percent,100)}%`, minWidth: percent > 0 ? '0.25em' : 0, background: 'var(--fg)', borderRadius: overflow ? 999 : '999px 0 0 999px' }} />
       </div>
     </div>
   )
@@ -976,7 +1020,7 @@ function StatBar2({  //table 表示
           style={{  width: `${percent}%`,  height: '4px ',
             background: 'color-mix(in srgb, currentColor 100%, transparent)',
             borderRadius: overflow ? 8 : '8px 0 0 8px',
-            transition: 'width 0.5s ease',//効いてない
+            transition: 'width 0.5s ease',
             
           }}
         />
@@ -998,6 +1042,17 @@ function RadarChart({
   useEffect(() => {
     const id = window.setTimeout(() => setMounted(true), 50)
     return () => window.clearTimeout(id)
+  }, [])
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    const previousOverscroll = document.body.style.overscrollBehavior
+    document.body.style.overflow = 'hidden'
+    document.body.style.overscrollBehavior = 'none'
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.body.style.overscrollBehavior = previousOverscroll
+    }
   }, [])
 
   const size = 200
@@ -1144,18 +1199,25 @@ const ratio = score(item.value) /4
 function Balloon({ item }: { item: RelatedCard }) {
   const [active, setActive] = useState(false)
   const balloonColor = active && item.color ? item.color : 'var(--fg)'
+  const displayLabel =
+    active && item.hoverLabel ? item.hoverLabel : item.label
 
   return (
-    <Link
-      href={item.href || '#'}
-      scroll
-      className="related-card__link relative block shrink-0"
-      style={{
-        width: 'min(18vw, 64px)',
-        minWidth: 44,
-        aspectRatio: '1 / 1',
-        color: balloonColor,
-      }}
+<Link
+  href={item.href || '#'}
+  scroll
+  className="related-card__link relative block shrink-0"
+style={{
+  flex: '1 1 0',
+  width: 0,
+  minWidth: 0,
+  aspectRatio: '1 / 1',
+  color: balloonColor,
+  transform: active ? 'scale(1.08)' : 'scale(1)',
+    transformOrigin: 'center',
+  transition: 'transform 220ms ease, color 220ms ease',
+  zIndex: active ? 3 : 1,
+}}
       onMouseEnter={() => setActive(true)}
       onMouseLeave={() => setActive(false)}
       onFocus={() => setActive(true)}
@@ -1163,36 +1225,57 @@ function Balloon({ item }: { item: RelatedCard }) {
       onTouchStart={() => setActive(true)}
       onTouchEnd={() => setActive(false)}
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          background: 'var(--fg)',
-          maskImage: `url(${RELATED_BALLOON})`,
-          WebkitMaskImage: `url(${RELATED_BALLOON})`,
-          maskPosition: 'center',
-          WebkitMaskPosition: 'center',
-          maskSize: 'contain',
-          WebkitMaskSize: 'contain',
-          maskRepeat: 'no-repeat',
-          WebkitMaskRepeat: 'no-repeat',
-          transition: 'background-color 180ms ease',
-        }}
-      />
-      <span
-        className="related-card__main absolute inset-0 flex flex-col items-center justify-center text-center font-bold"
-        style={{
-          padding: '28% 12% 14%',
-          color: 'var(--bg)',
-          fontSize: 'clamp(8px, 2vw, 11px)',
-          lineHeight: 1.1,
-          overflow: 'hidden',
+<span
+  aria-hidden="true"
+  style={{
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    display: 'block',
+    backgroundColor: balloonColor,
+    maskImage: `url(${RELATED_BALLOON})`,
+    WebkitMaskImage: `url(${RELATED_BALLOON})`,
+    maskPosition: 'center',
+    WebkitMaskPosition: 'center',
+    maskSize: 'contain',
+    WebkitMaskSize: 'contain',
+    maskRepeat: 'no-repeat',
+    WebkitMaskRepeat: 'no-repeat',
+    transition: 'background-color 220ms ease',
+    pointerEvents: 'none',
+  }}
+/>
+<span
+  className="related-card__main"
+style={{
+  position: 'absolute',
+  top: '10%',
+  bottom: '22%',
+  left: '4%',
+  right: '4%',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  textAlign: 'center',
+  padding: 0,
+  fontWeight: 700,
+  color: 'var(--bg)',
+fontSize: 'clamp(10px, 2.5vw, 13px)',
+lineHeight: 1.1,
+  transition: 'color 220ms ease',
+            overflow: 'hidden',
           wordBreak: 'break-word',
         }}
       >
-        <span>{item.label}</span>
-        {item.subLabel ? (
-          <span className="related-card__sub" style={{ fontSize: '0.78em', opacity: 0.88 }}>
+<span>
+  {active && item.hoverLabel ? item.hoverLabel : item.label || '???'}
+</span>
+{item.subLabel && item.label !== '???' ? (
+            <span className="related-card__sub" style={{ fontSize: '0.78em', opacity: 0.88 }}>
             {item.subLabel}
           </span>
         ) : null}
@@ -1226,24 +1309,34 @@ function SpeechBubble({
   text: string
 }) {
   const short = text.length <= 26
-
   return (
     <div className="fixed right-3 bottom-20 z-40 w-[min(58vw,360px)]">
-      <div className="relative rounded-[22px] border border-[color:var(--fg)] bg-white px-4 py-3 text-[color:var(--fg)] shadow-lg">
-        <div className="mb-1 text-[10px] font-bold tracking-[0.12em] opacity-70">
-          {source}
-        </div>
-
+      <div
+        style={{
+          position: 'relative',
+          minHeight: '7em',
+          padding: '1.5em 1.4em 1.8em',
+          color: 'var(--bg)',
+          background: 'var(--fg)',
+          maskImage: `url(${RELATED_BALLOON})`,
+          WebkitMaskImage: `url(${RELATED_BALLOON})`,
+          maskPosition: 'center',
+          WebkitMaskPosition: 'center',
+          maskSize: '100% 100%',
+          WebkitMaskSize: '100% 100%',
+          maskRepeat: 'no-repeat',
+          WebkitMaskRepeat: 'no-repeat',
+        }}
+      >
         <div
-          className={[
-            'whitespace-pre-wrap text-[13px] leading-7',
-            short ? 'grid min-h-[88px] place-items-center text-center' : 'text-left',
-          ].join(' ')}
+          className={short ? 'grid min-h-[88px] place-items-center text-center' : 'text-left'}
+          style={{ whiteSpace: 'pre-wrap', fontSize: '13px', lineHeight: 1.9 }}
         >
           {text}
         </div>
-
-        <div className="absolute -right-1 bottom-6 h-4 w-4 rotate-45 border-b border-r border-[color:var(--fg)] bg-white" />
+        <div style={{ position: 'absolute', right: '10%', bottom: '12%', fontSize: '9px', opacity: 0.5, fontWeight: 700 }}>
+          {source}
+        </div>
       </div>
     </div>
   )
@@ -1277,6 +1370,7 @@ function GalleryLightbox({
   const [pinching, setPinching] = useState(false)
   const [scale, setScale] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const [transformOrigin, setTransformOrigin] = useState('50% 50%')
   const closeTimerRef = useRef<number | null>(null)
 
   const pointersRef = useRef(new Map<number, { x: number; y: number }>())
@@ -1287,8 +1381,6 @@ function GalleryLightbox({
   const tapStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     const mountFrame = window.requestAnimationFrame(() => {
       setMounted(true)
       window.requestAnimationFrame(() => setVisible(true))
@@ -1300,7 +1392,6 @@ function GalleryLightbox({
         window.clearTimeout(closeTimerRef.current)
         closeTimerRef.current = null
       }
-      document.body.style.overflow = previousOverflow
     }
   }, [])
 
@@ -1324,6 +1415,8 @@ function GalleryLightbox({
 
   const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
     event.preventDefault()
+    const rect = event.currentTarget.getBoundingClientRect()
+    setTransformOrigin(`${((event.clientX - rect.left) / Math.max(rect.width,1)) * 100}% ${((event.clientY - rect.top) / Math.max(rect.height,1)) * 100}%`)
 
     const nextScale = clampScale(
       scale * (event.deltaY > 0 ? 0.9 : 1.1),
@@ -1342,6 +1435,8 @@ function GalleryLightbox({
     })
 
     if (pointersRef.current.size === 1) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      setTransformOrigin(`${((event.clientX - rect.left) / Math.max(rect.width, 1)) * 100}% ${((event.clientY - rect.top) / Math.max(rect.height, 1)) * 100}%`)
       tapStartRef.current = {
         x: event.clientX,
         y: event.clientY,
@@ -1373,6 +1468,7 @@ function GalleryLightbox({
     })
 
     if (pointersRef.current.size === 2 && pinchStartRef.current) {
+      event.preventDefault()
       const points = [...pointersRef.current.values()]
       const dx = points[0].x - points[1].x
       const dy = points[0].y - points[1].y
@@ -1388,6 +1484,7 @@ function GalleryLightbox({
     }
 
     if (pointersRef.current.size === 1 && scale > 1 && tapStartRef.current) {
+      event.preventDefault()
       const dx = event.clientX - tapStartRef.current.x
       const dy = event.clientY - tapStartRef.current.y
 
@@ -1474,7 +1571,7 @@ function GalleryLightbox({
           userSelect: 'none',
           WebkitUserSelect: 'none',
           transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
-          transformOrigin: 'center center',
+          transformOrigin,
           opacity: visible ? 1 : 0.92,
           transition: pinching
             ? 'none'
@@ -1491,10 +1588,12 @@ function GalleryTile({
   item,
   onClick,
   style,
+  crop = false,
 }: {
   item: GalleryRow
   onClick: () => void
   style?: CSSProperties
+  crop?: boolean
 }) {
   const src = gallerySource(item)
   if (!src) return null
@@ -1502,13 +1601,12 @@ function GalleryTile({
   return (
     <ClickableDiv
       onClick={onClick}
-      className="block overflow-hidden cursor-zoom-in"
+      className="block overflow-hidden "
       ariaLabel="画像を拡大表示"
       style={{
         width: '100%',
-        aspectRatio: '1 / 1',
         borderRadius: 12,
-        background: 'var(--bg)',
+        background: 'color-mix(in srgb, var(--bg) 25%, transparent)',
         border: '1px solid var(--fg)',
         overflow: 'hidden',
         ...style,
@@ -1521,7 +1619,7 @@ function GalleryTile({
           display: 'block',
           width: '100%',
           height: '100%',
-          objectFit: 'contain',
+          objectFit: crop ? 'cover' : 'contain',
           objectPosition: 'center',
         }}
       />
@@ -1537,47 +1635,37 @@ function MasonryGallery({
   onSelect: (item: GalleryRow) => void
 }) {
   if (!items.length) return null
-
   return (
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-        gap: 8,
+        columnCount: 3,
+        columnGap: '2%',
         width: '100%',
+        minWidth: 0,
       }}
     >
-      {items.map((item, index) => {
-        const src = gallerySource(item)
-        if (!src) return null
-
+      {items.map((item,index) => {
+        const src=gallerySource(item)
+        if(!src) return null
+        const key=`${item.url||item.urls||index}`
         return (
           <div
-            key={`masonry-${item.url || item.urls || index}`}
+            key={`masonry-${key}`}
             style={{
-              width: '100%',
-              marginBottom: 8,
               breakInside: 'avoid',
-              background: 'var(--bg)',
+              marginBottom: 0,
+              minWidth: 0,
+              background: 'color-mix(in srgb, white 10%, transparent)',
               border: '1px solid var(--fg)',
-              borderRadius: 12,
+              borderRadius: 0,
               overflow: 'hidden',
             }}
           >
-            <ClickableDiv
-              onClick={() => onSelect(item)}
-              ariaLabel="画像を拡大表示"
-            >
+            <ClickableDiv onClick={() => onSelect(item)} ariaLabel="画像を拡大表示" style={{ width: '100%' }}>
               <img
                 src={src}
                 alt=""
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  height: 'auto',
-                  objectFit: 'contain',
-                  borderRadius: 12,
-                }}
+                style={{ display:'block', width:'100%', height:'auto', objectFit:'cover', background:'color-mix(in srgb, white 10%, transparent)' }}
               />
             </ClickableDiv>
           </div>
@@ -1589,23 +1677,20 @@ function MasonryGallery({
 
 function FrontGallery({
   preview,
-  type0Items,
-  type1Items,
-  type2Items,
+  openItems,
   open,
   onToggle,
   onSelect,
 }: {
   preview: GalleryRow[]
-  type0Items: GalleryRow[]
-  type1Items: GalleryRow[]
-  type2Items: GalleryRow[]
+  openItems: GalleryRow[]
   open: boolean
   onToggle: () => void
   onSelect: (item: GalleryRow) => void
 }) {
   const topToggleRef = useRef<HTMLDivElement>(null)
 
+  // 閉じる時にトグル位置へ戻して、開閉の位置を合わせる
   const handleClose = () => {
     onToggle()
 
@@ -1630,9 +1715,11 @@ function FrontGallery({
     >
       {!open ? (
         <>
+          {/* 閉じた状態: 左45%の箱に 4列プレビューを入れる */}
           <div
             style={{
-              width: 'min(45%, 100%)',
+              width: '45%',
+              maxWidth: '680px',
               minWidth: 0,
               display: 'grid',
               gap: 8,
@@ -1653,9 +1740,12 @@ function FrontGallery({
                   key={`preview-${item.url || item.urls || index}`}
                   item={item}
                   onClick={() => onSelect(item)}
+                  crop
+                  style={{ aspectRatio: '1 / 1' }}
                 />
               ))}
             </div>
+            {/* showmore はプレビュー箱と同じまとまりに置く */}
             <div ref={topToggleRef}>
               <ShowMoreToggle
                 open={false}
@@ -1666,6 +1756,7 @@ function FrontGallery({
         </>
       ) : (
         <>
+          {/* 開いた状態: 上下トグルの間に全ギャラリーを表示 */}
           <div
             ref={topToggleRef}
             style={{
@@ -1698,26 +1789,7 @@ function FrontGallery({
               minWidth: 0,
             }}
           >
-            {type1Items.length > 0 ? (
-              <MasonryGallery
-                items={type1Items}
-                onSelect={onSelect}
-              />
-            ) : null}
-
-            {type2Items.length > 0 ? (
-              <MasonryGallery
-                items={type2Items}
-                onSelect={onSelect}
-              />
-            ) : null}
-
-            {type0Items.length > 0 ? (
-              <MasonryGallery
-                items={type0Items}
-                onSelect={onSelect}
-              />
-            ) : null}
+            <MasonryGallery items={openItems} onSelect={onSelect} />
           </div>
 
           <div
@@ -1758,6 +1830,7 @@ function FrontStatusPanel({
   longRows,
   supportRows,
   signatureWeapon,
+  signatureWeaponLabel,
   weaponImage,
   moreOpen,
   onToggleMore,
@@ -1770,6 +1843,7 @@ function FrontStatusPanel({
   longRows: ReadonlyArray<ValueRow>
   supportRows: ReadonlyArray<ValueRow>
   signatureWeapon: string
+  signatureWeaponLabel: string
   weaponImage: string
   moreOpen: boolean
   onToggleMore: () => void
@@ -1835,14 +1909,14 @@ function FrontStatusPanel({
           {detailGroups.map(({ label, rows }) => (
             <div key={label} className="grid gap-2">
               <div className="text-[12px] font-bold tracking-[0.1em]">{label}</div>
-              {rows.map(([rowLabel, value]) => (
-                <ValueLine key={rowLabel} label={rowLabel} value={value} />
+              {rows.map(([label, value]) => (
+                <ValueLine key={label} label={label} value={value} />
               ))}
             </div>
           ))}
           <div className="grid gap-2">
             <div className="text-[12px] font-bold tracking-[0.1em]">武器</div>
-            <ValueLine label="武器種類" value={signatureWeapon} />
+            <ValueLine label={signatureWeaponLabel} value={signatureWeapon} />
             {weaponImage ? (
               <img
                 src={weaponImage}
@@ -1869,10 +1943,8 @@ export default function CharacterPageClient({
   deathImage,
   raceImage,
   relationCards,
-  /*TASITA*/
   gallery,
   suggestedAlias,
-/*TASITA*/
 }: {
   character: Row
   ids0Row: Row | null
@@ -1884,12 +1956,11 @@ export default function CharacterPageClient({
   deathImage: string
   raceImage: string
   relationCards: RelatedCard[]
-    /*TASITA*/
   gallery: GalleryRow[]
   suggestedAlias: string
-  /*TASITA*/
 }) {
   const [view, setView] = useState<'front' | 'back' | 'private'>('front')
+  // 表裏の切り替え時に一瞬だけ重ねるオーバーレイ
   const [transition, setTransition] = useState<'toBack' | 'toFront' | 'toPrivate' | null>(null)
   const [isAtBottom, setIsAtBottom] = useState(false)
   const [scrollY, setScrollY] = useState(0)
@@ -1905,24 +1976,102 @@ export default function CharacterPageClient({
     tags: true,
     conditions: true,
     dialogue: true,
+    backTimeline: false,
   })
 
-const fallbackCards: RelatedCard[] = [/*キャラが足りないときすでにあるのを増やして表示する！*/
-  { label: '???', subLabel: 'unknown' },
-  { label: '???', subLabel: 'unknown' },
-  { label: '???', subLabel: 'unknown' },
-  { label: '???', subLabel: 'unknown' },
-  { label: '???', subLabel: 'unknown' },
-]
+// 関連キャラ5枠をDBから作成
+const relatedCards = useMemo(() => {
+  const slots = ['01', '02', '03', '04', '05'] as const
 
-  const displayCards = [...relationCards, ...fallbackCards].slice(0, 5)
+  const baseCards = slots.map((slot) => {
+    const label = read(character, `related_h_${slot}`)
+    const hoverLabel = read(character, `related_y_${slot}`)
+    const color = read(character, `related_color_${slot}`)
+    const id = read(character, `related_id_${slot}`)
 
-  const timerRef = useRef<number | null>(null)
+    return {
+      label,
+      hoverLabel,
+      color,
+      href: id ? `/characters/${id}` : '',
+    }
+  })
 
-  const pageStyle = useMemo((
+  const validCards = baseCards.filter(
+    (card) => card.label || card.hoverLabel || card.href,
+  )
 
-    ) => {/*色*/
-    if (view === 'front') {/*表色*/
+  if (!validCards.length) return []
+
+  const fallbackSource = validCards[0]
+
+  return baseCards.map((card) => {
+    if (card.label || card.hoverLabel || card.href) {
+      return card
+    }
+
+    return {
+      label: '???',
+      hoverLabel: '???',
+      color: fallbackSource.color,
+      href: fallbackSource.href,
+    }
+  })
+}, [character])
+
+// 関連キャラ01～15をDBから取得し、表示時に5件へランダム配置
+const displayCards = useMemo(() => {
+  const slots = Array.from(
+    { length: 15 },
+    (_, index) => String(index + 1).padStart(2, '0'),
+  )
+
+  const allCards: RelatedCard[] = slots
+    .map((slot) => {
+      const label = read(character, `related_h_${slot}`)
+      const hoverLabel = read(character, `related_y_${slot}`)
+      const color = read(character, `related_color_${slot}`)
+      const href = read(character, `related_id_${slot}`)
+
+      if (!label && !hoverLabel && !href) return null
+
+      return {
+        label: label || '???',
+        hoverLabel: hoverLabel || undefined,
+        color: color || undefined,
+        href: href ? `/characters/${href}` : undefined,
+      } as RelatedCard
+    })
+    .filter((card): card is RelatedCard => card !== null)
+
+  if (!allCards.length) return []
+
+  const shuffled = [...allCards].sort(
+    (a, b) => hashText(`${a.label}|${a.href || ''}`) - hashText(`${b.label}|${b.href || ''}`),
+  )
+
+  // 5枠に満たない場合のみ ??? で補充
+const visibleCards = shuffled.slice(0, 5)
+
+while (visibleCards.length < 5) {
+  const fallbackSource = allCards[visibleCards.length % allCards.length]
+
+  visibleCards.push({
+    label: '???',
+    hoverLabel: '???',
+    color: fallbackSource.color,
+    href: fallbackSource.href,
+  })
+}
+
+  return visibleCards
+}, [character])
+
+const timerRef = useRef<number | null>(null)
+
+  // 表/裏/プライベートで背景色を切り替える
+  const pageStyle = useMemo(() => {
+    if (view === 'front') {
       return {
         '--ggradBack':read(character, 'color_v'),
         '--ggradFront': read(character, 'color_v'),
@@ -1932,7 +2081,7 @@ const fallbackCards: RelatedCard[] = [/*キャラが足りないときすでに�
         '--line': color,
       } as CSSProperties
     }
-    if (view === 'back') {/*裏色*/
+    if (view === 'back') {
       return {
         '--ggradBack':read(character, 'color_h')||
                       read(character, 'color'),
@@ -1942,12 +2091,12 @@ const fallbackCards: RelatedCard[] = [/*キャラが足りないときすでに�
         '--line': colorV,
       } as CSSProperties
     }
-    return {/*プラベ色*/
-      '--ggradBack': read(character, 'color_v'),
-      '--ggradFront': read(character, 'color_v'),
-      '--bg': colorV,
-      '--fg': color,
-      '--line': color,
+    return {
+      '--ggradBack': '#000000',
+      '--ggradFront': '#000000',
+      '--bg': '#000000',
+      '--fg': '#ffffff',
+      '--line': '#ffffff',
     } as CSSProperties
   }, [view, color, colorV, colorH])
 
@@ -1961,23 +2110,23 @@ const fallbackCards: RelatedCard[] = [/*キャラが足りないときすでに�
   const sex = read(character, 'sex')
 
 
-const frontStandImage =
-  standImage ||
-  read(character, 'stand_image') ||
-  read(ids0Row, 'stand_image')
-const frontSymbolImage =
-  symbolImage ||
-  read(character, 'symbol_image') ||
-  read(ids0Row, 'symbol_image')
-const frontRaceImage =
-  raceImage ||
-  read(character, 'race_image') ||
-  read(ids0Row, 'race_image')
-const frontDeathImage =
-  deathImage ||
-  read(character, 'death_image') ||
-  read(character, 'stand_image') ||
-  read(ids0Row, 'stand_image')
+  const frontStandImage =
+    standImage ||
+    read(character, 'stand_image') ||
+    read(ids0Row, 'stand_image')
+  const frontSymbolImage =
+    symbolImage ||
+    read(character, 'symbol_image') ||
+    read(ids0Row, 'symbol_image')
+  const frontRaceImage =
+    raceImage ||
+    read(character, 'race_image') ||
+    read(ids0Row, 'race_image')
+  const frontDeathImage =
+    deathImage ||
+    read(character, 'death_image') ||
+    read(character, 'stand_image') ||
+    read(ids0Row, 'stand_image')
 
   const backPortrait = useMemo(() => {
     const death = frontDeathImage
@@ -1991,25 +2140,21 @@ const frontDeathImage =
     return { src: '', reversed: false }
   }, [character, frontDeathImage, frontStandImage])
 
-  const birthMonth = read(character, 'birth_month')
-  const birthDay = read(character, 'birth_day')
-  const zodiac = read(character, 'zodiac')
+const birthMonth = read(character, 'birth_month')
+const birthDay = read(character, 'birth_day')
+const zodiac = read(character, 'zodiac')
 
-  const basicRows = [
-    ['年齢', read(character, 'prime_age')],
-    ['身長', read(character, 'height')],
-    ['誕生日', [birthMonth,"/",birthDay,zodiac].filter(Boolean).join(' ')  ],
-    ['利き手', read(character, 'dominant_hand')],
-    ['係', read(character, 'club_order')],
-    ['一人称', read(character, 'first_person_pronoun')],
-    ['二人称', read(character, 'second_person_pronoun')],
-    ['三人称', read(character, 'shird_person_pronoun')],
-  ] as const
-
-  const basicRows2 = [
-    ['性格', read(character, 'personality')],
-    ['ギャップ', read(character, 'hidden_side')],
-  ] as const
+const basicRows = [
+  'prime_age',
+  'height',
+  'birth_month',
+  'blood_type',
+  'dominant_hand',
+  'club_order',
+  'first_person_pronoun',
+  'second_person_pronoun',
+  'shird_person_pronoun',
+] as const
 
   const radarItems = [
     { label: 'ATK', value: read(character, 'atk') || 0 },
@@ -2020,54 +2165,50 @@ const frontDeathImage =
     { label: 'MP', value: read(character, 'mp') || 0 },
     { label: 'DEX', value: read(character, 'dex_evasion') || 0 },
     { label: 'ASPD', value: read(character, 'attack_speed') || 0 },
-  ]
+  ].filter((item) => item.label)
 
   const rightBars = [
-    [read(ids0Row, 'hp') || 'HP', read(character, 'hp')],
-    [read(ids0Row, 'def') || 'def', read(character, 'def')],
-    [read(ids0Row, 'str') || 'str', read(character, 'str')],
-    [read(ids0Row, 'stamina') || 'stamina', read(character, 'stamina')],
-    [read(ids0Row, 'mp') || 'mp', read(character, 'mp')],
-    [read(ids0Row, 'dex_evasion') || 'dex_evasion', read(character, 'dex_evasion')],
-    [read(ids0Row, 'attack_speed') || 'attack_speed', read(character, 'attack_speed')],
-    [read(ids0Row, 'magic_power') || 'magic_power', read(character, 'magic_power')],
-  ] as const
+    [read(ids0Row, 'san'), read(character, 'san')],
+    [read(ids0Row, 'corruption_resist'), read(character, 'corruption_resist')],
+    [read(ids0Row, 'appearance'), read(character, 'appearance')],
+    [read(ids0Row, 'social_skill'), read(character, 'social_skill')],
+  ] as Array<readonly [string, string]>
 
   const powerRows = [
-    ['物理適性', read(character, 'physical_power')],
-    ['魔法適性', read(character, 'arcane_power')],
-  ] as const
+    [read(ids0Row, 'physical_power'), read(character, 'physical_power')],
+    [read(ids0Row, 'arcane_power'), read(character, 'arcane_power')],
+  ] as Array<readonly [string, string]>
 
   const meleeRows = [
-    ['近距離適正', read(character, 'melee_aptitude')],
-    ['近距離武器', read(character, 'melee_weapon')],
-    ['近距離役割', read(character, 'melee_role')],
-    ['近距離ウルト1', read(character, 'melee_ultimate1')],
-    ['近距離ウルト', read(character, 'melee_ultimate')],
+    [read(ids0Row, 'melee_aptitude'), read(character, 'melee_aptitude')],
+    [read(ids0Row, 'melee_weapon'), read(character, 'melee_weapon')],
+    [read(ids0Row, 'melee_role'), read(character, 'melee_role')],
+    [read(ids0Row, 'melee_ultimate1'), read(character, 'melee_ultimate1')],
+    [read(ids0Row, 'melee_ultimate'), read(character, 'melee_ultimate')],
   ] as const
 
   const midRows = [
-    ['中距離適正', read(character, 'mid_aptitude')],
-    ['中距離武器', read(character, 'mid_weapon')],
-    ['中距離役割', read(character, 'mid_role')],
-    ['中距離ウルト1', read(character, 'mid_ultimate1')],
-    ['中距離ウルト', read(character, 'mid_ultimate')],
+    [read(ids0Row, 'mid_aptitude'), read(character, 'mid_aptitude')],
+    [read(ids0Row, 'mid_weapon'), read(character, 'mid_weapon')],
+    [read(ids0Row, 'mid_role'), read(character, 'mid_role')],
+    [read(ids0Row, 'mid_ultimate1'), read(character, 'mid_ultimate1')],
+    [read(ids0Row, 'mid_ultimate'), read(character, 'mid_ultimate')],
   ] as const
 
   const longRows = [
-    ['遠距離適正', read(character, 'long_aptitude')],
-    ['遠距離武器', read(character, 'long_weapon')],
-    ['遠距離役割', read(character, 'long_role')],
-    ['遠距離ウルト1', read(character, 'long_ultimate1')],
-    ['遠距離ウルト', read(character, 'long_ultimate')],
+    [read(ids0Row, 'long_aptitude'), read(character, 'long_aptitude')],
+    [read(ids0Row, 'long_weapon'), read(character, 'long_weapon')],
+    [read(ids0Row, 'long_role'), read(character, 'long_role')],
+    [read(ids0Row, 'long_ultimate1'), read(character, 'long_ultimate1')],
+    [read(ids0Row, 'long_ultimate'), read(character, 'long_ultimate')],
   ] as const
 
   const supportRows = [
-    ['外野適正', read(character, 'support_aptitude')],
-    ['外野武器', read(character, 'support_weapon')],
-    ['外野役割', read(character, 'support_role')],
-    ['外野ウルト1', read(character, 'support_ultimate1')],
-    ['外野ウルト', read(character, 'support_ultimate')],
+    [read(ids0Row, 'support_aptitude'), read(character, 'support_aptitude')],
+    [read(ids0Row, 'support_weapon'), read(character, 'support_weapon')],
+    [read(ids0Row, 'support_role'), read(character, 'support_role')],
+    [read(ids0Row, 'support_ultimate1'), read(character, 'support_ultimate1')],
+    [read(ids0Row, 'support_ultimate'), read(character, 'support_ultimate')],
   ] as const
 
   const signatureWeapon = read(character, 'signature_weapon')
@@ -2087,23 +2228,27 @@ const frontDeathImage =
     [character],
   )
 
+  // タグは # 記号を落として、表示用の短いラベルだけ使う
   const randomTags = useMemo(() => {
-    return tags
+    return [...tags]
+      .map((tag, index) => ({ tag, score: hashText(`${alias}|${index}|${tag}`) }))
+      .sort((a, b) => a.score - b.score)
       .slice(0, 3)
-      .map((tag) => String(tag).replace(/[#＃]/g, '').trim())
+      .map(({ tag }) => String(tag).replace(/[#＃]/g, '').trim())
       .filter(Boolean)
-  }, [tags])
+  }, [tags, alias])
 
   const conditionRows = [
-    ['来訪条件', read(character, 'spawn_condition')],
-    ['親友条件', read(character, 'best_friend_condition')],
-    ['恋人ルート', read(character, 'romance_route')],
-    ['共通場所', read(character, 'common_area')],
+    ['spawn_condition', read(character, 'spawn_condition')],
+    ['best_friend_condition', read(character, 'best_friend_condition')],
+    ['romance_route', read(character, 'romance_route')],
+    ['common_area', read(character, 'common_area')],
   ] as const
 
   const [dialogueTab, setDialogueTab] = useState<'daily' | 'season' | 'room' | 'quest' | 'battle' | 'other'>('daily')
 
-  const speechPool = useMemo(() => { /*ランダム台詞？*/
+  // セリフ候補は今後の吹き出し表示用にまとめておく
+  const speechPool = useMemo(() => {
     const columns = [
       ['welcome_line', read(character, 'welcome_line')],
       ['idle_line', read(character, 'idle_line')],
@@ -2205,7 +2350,8 @@ const frontDeathImage =
     !openPanels.galleryMore &&
     !openPanels.tags &&
     !openPanels.conditions &&
-    !openPanels.dialogue
+    !openPanels.dialogue &&
+    !openPanels.backTimeline
 
   useEffect(() => {
     const onScroll = () => {
@@ -2243,12 +2389,17 @@ const frontDeathImage =
           ? 'toFront'
           : 'toPrivate'
 
-    setTransition(nextTransition)
-    timerRef.current = window.setTimeout(() => {
+    if (nextTransition === 'toPrivate') {
       setView(next)
+      return
+    }
+
+    setTransition(nextTransition)
+    window.setTimeout(() => setView(next), 280)
+    timerRef.current = window.setTimeout(() => {
       setTransition(null)
       timerRef.current = null
-    }, 560)
+    }, 580)
   }
 
   const handleNameChangerClick = () => {
@@ -2257,101 +2408,98 @@ const frontDeathImage =
 
 const safeGallery = useMemo(() => gallery ?? [], [gallery])
 
-const closedGallerySource = useMemo(() => {
-  return safeGallery
-    /*TASITA*/
-    .filter((item) => {
-      const names = Object.entries(item)
-        .filter(([key]) => key.startsWith('ensemble'))
-        .map(([, value]) => String(value ?? '').trim())
+  // 閉じた状態の 4x2 プレビューを安定した順番で作る
+  const closedGallerySource = useMemo(() => {
+    return safeGallery
+      .filter((item) => {
+        const names = Object.entries(item)
+          .filter(([key]) => key.startsWith('ensemble'))
+          .map(([, value]) => String(value ?? '').trim())
 
-      return (
-        names.includes(String(alias).trim()) ||
-        names.includes(String(suggestedAlias).trim()) ||
-        String(item.alias ?? '').trim() === String(alias).trim() ||
-        String(item.alias ?? '').trim() === String(suggestedAlias).trim()
-      )
-    })
-    /*TASITA*/
-    .filter((item) => Number(item.look) === 2)
-}, [safeGallery, alias, suggestedAlias])
+        return (
+          names.includes(String(alias).trim()) ||
+          names.includes(String(suggestedAlias).trim()) ||
+          String(item.alias ?? '').trim() === String(alias).trim() ||
+          String(item.alias ?? '').trim() === String(suggestedAlias).trim()
+        )
+      })
+      .filter((item) => Number(item.look) === 2)
+  }, [safeGallery, alias, suggestedAlias])
 
-const closedGallery = useMemo(() => {
-  const seed = `${alias}|${suggestedAlias}|${closedGallerySource.length}`
-  const base = [...closedGallerySource]
-    .map((item, index) => ({
-      item,
-      score: hashText(
-        `${seed}|${index}|${item.url || item.urls || item.alias || ''}`,
-      ),
-    }))
-    .sort((a, b) => a.score - b.score)
-    .map(({ item }) => item)
-    .slice(0, 8)
-  if (!base.length) return []
-  const filled = [...base]
-  while (filled.length < 8) {
-    filled.push(base[filled.length % base.length])
-  }
-  return filled.slice(0, 8)
-}, [closedGallerySource, alias, suggestedAlias])
+  const closedGallery = useMemo(() => {
+    const seed = `${alias}|${suggestedAlias}|${closedGallerySource.length}`
+    const base = [...closedGallerySource]
+      .map((item, index) => ({
+        item,
+        score: hashText(
+          `${seed}|${index}|${item.url || item.urls || item.alias || ''}`,
+        ),
+      }))
+      .sort((a, b) => a.score - b.score)
+      .map(({ item }) => item)
+      .slice(0, 8)
+    if (!base.length) return []
+    const filled = [...base]
+    while (filled.length < 8) {
+      filled.push(base[filled.length % base.length])
+    }
+    return filled.slice(0, 8)
+  }, [closedGallerySource, alias, suggestedAlias])
 
-const openGallery = safeGallery
-  .filter((item) => String(item.alias ?? '').trim() === String(suggestedAlias).trim())
-  .filter((item) => {
-    const look = Number(item.look)
-    return look >= 1 && look <= 6
+  // showmore 展開後のギャラリー一覧
+  const openGallery = safeGallery.filter((item) => {
+    const names = Object.entries(item)
+      .filter(([key]) => key.startsWith('ensemble'))
+      .map(([, value]) => String(value ?? '').trim())
+    const itemAlias = String(item.alias ?? '').trim()
+    return (
+      names.includes(String(alias).trim()) ||
+      names.includes(String(suggestedAlias).trim()) ||
+      itemAlias === String(alias).trim() ||
+      itemAlias === String(suggestedAlias).trim()
+    )
   })
-  /*TASITA*/
+  const backPortraitStyle: CSSProperties | undefined = backPortrait.reversed
+    ? { filter: 'invert(1) hue-rotate(180deg)' }
+    : undefined
 
-const type1Gallery = openGallery.filter(
-  
-  (item) => String(item.type).trim() === '1'
-)
-
-const type2Gallery = openGallery.filter(
-  (item) => String(item.type).trim() === '2'
-)
-
-const type0Gallery = openGallery.filter(
-  (item) => String(item.type).trim() === '0'
-)
-const backPortraitStyle: CSSProperties | undefined = backPortrait.reversed
-  ? { filter: 'invert(1) hue-rotate(180deg)' }
-  : undefined
-
-const selectedGallerySrc = selectedGallery ? gallerySource(selectedGallery) : ''
-const standScrollRatio =
-  scrollMax > 0 ? clamp(scrollY / scrollMax, 0, 1) : 1
-const activeStandImage =
-  view === 'back' ? backPortrait.src || frontStandImage : frontStandImage
-const showHide = read(character, 'show_hide')
-const hiddenWhenShowHideZero = new Set([
-  'age_at_death',
-  'intent',
-  'premeditation',
-  'scars',
-  'cause_of_death',
-  'reason',
-  'weapon_used',
-  'killer',
-  'motive',
-  'awareness_of_death',
-  'mood',
-])
+  const selectedGallerySrc = selectedGallery ? gallerySource(selectedGallery) : ''
+  const standScrollRatio =
+    scrollMax > 0 ? clamp(scrollY / scrollMax, 0, 1) : 1
+  const activeStandImage =
+    view === 'back' ? backPortrait.src || frontStandImage : frontStandImage
+  // show_hide が 0 のときに裏面で伏せる項目をまとめる
+  const showHide = read(character, 'show_hide')
+  const hiddenWhenShowHideZero = new Set([
+    'age_at_death',
+    'intent',
+    'premeditation',
+    'scars',
+    'cause_of_death',
+    'reason',
+    'weapon_used',
+    'killer',
+    'motive',
+    'awareness_of_death',
+    'mood',
+  ])
 
 return (
     <main
-      className="mx-auto min-h-screen max-w-screen h-full w-full  px-3 pb-32 pt-16"
+      className="mx-auto min-h-screen max-w-screen h-full w-full px-3 pb-32 pt-16"
       style={{
         ...pageStyle,
         color: 'var(--fg)',
         position: 'relative',
+        minHeight: '110vh',
+        background: 'var(--bg)',
         overflowX: 'clip',
       }}
     >
+      <style>{`@keyframes nameFilmOut{0%{transform:translateY(0);opacity:1}50%{transform:translateY(33.333%);opacity:1}100%{transform:translateY(100%);opacity:0}}@keyframes nameFilmIn{0%{transform:translateY(-100%);opacity:0}50%{transform:translateY(-33.333%);opacity:1}100%{transform:translateY(0);opacity:1}}@keyframes tagStaggerIn{from{opacity:0;transform:translateX(-1em) skewY(11.3deg)}to{opacity:1;transform:translateX(0) skewY(11.3deg)}}`}</style>
 
       {transition === 'toBack' ? (
+          // 表→裏の切り替えアニメ
           <div
           className="fixed inset-0 pointer-events-none"
           style={{
@@ -2363,6 +2511,7 @@ return (
       ) : null}
 
       {transition === 'toFront' ? (
+        // 裏→表の切り替えアニメ
         <div
           className="fixed inset-0 pointer-events-none"
           style={{
@@ -2460,30 +2609,35 @@ return (
   }}
 />
           </ClickableDiv>
-      {activeStandImage && view !== 'private' ? (
+      {activeStandImage ? (
         <div
           aria-hidden="true"
           style={{
-            position: 'absolute',
+            position: 'fixed',
             top: '-20vh',
             right: '-5vw',
             height: '130vh',
             zIndex: 0,
-            pointerEvents: 'none',
-            transform: `translateY(calc(${-standScrollRatio * 10}vh))`,
+            pointerEvents: allClosed ? 'auto' : 'none',
+            transform: `translateY(${-standScrollRatio * 10}vh)`,
             transition: 'transform 0.08s linear',
           }}
         >
           <img
             src={activeStandImage}
             alt=""
+            onClick={() => {
+              if (allClosed && speechPool.length) setSpeech(randomPick(speechPool))
+            }}
             style={{
               display: 'block',
               height: '100%',
               width: 'auto',
               maxWidth: 'none',
               objectFit: 'contain',
+              pointerEvents: allClosed ? 'auto' : 'none',
               ...(view === 'back' && backPortrait.reversed ? backPortraitStyle : {}),
+              ...(view === 'private' ? { filter: 'grayscale(20%)' } : {}),
             }}
           />
         </div>
@@ -2517,6 +2671,7 @@ return (
   onNameChangerClick={handleNameChangerClick}
   showNameChanger={true}
   showSex={false}
+  underlineUnits={10}
   onSymbolClick={() => switchView('back')}/> 
 </div>
               </div>
@@ -2524,24 +2679,67 @@ return (
             </div>
           </section>
 
-          <SectionToggle /*第一プロフ*/
+          <SectionToggle
             icon="◀"
             side="left"
             open={openPanels.basic}
             onToggle={() => setOpenPanels((s) => ({ ...s, basic: !s.basic }))}
           >
             <section className="grid gap-3">
-              {basicRows.map(([label, value]) => (
-                <ValueLine key={label} label={label} value={value} />
-              ))}
-              {basicRows2.map(([label, value]) => (
-                <InversePill key={label} label={label} value={value} />
-              ))}
+{basicRows.map((field) => {
+  if (field === 'birth_month') {
+    const label = read(ids0Row, 'birth_month') || '誕生日'
+
+    if (!birthMonth && !birthDay && !zodiac) return null
+
+    const zodiacImage = ZODIAC_IMAGES[zodiac]
+
+    return (
+      <div key={field} className="profile-row">
+        <div className="profile-row__label">
+          {label}
+        </div>
+
+        <div className="profile-row__value">
+          <span>
+            {birthMonth}/{birthDay}
+          </span>
+
+          {zodiacImage ? (
+            <MaskIcon
+              src={zodiacImage}
+              ariaLabel="星座"
+              style={{
+                width: '1.15em',
+                height: '1.15em',
+                color: 'var(--fg)',
+                display: 'inline-block',
+                marginLeft: '0.35em',
+                verticalAlign: 'middle',
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <DbValueLine
+      key={field}
+      field={field}
+      character={character}
+      ids0Row={ids0Row}
+    />
+  )
+})}
+              <DbValueLine field="personality" character={character} ids0Row={ids0Row} variant="underline" />
+              <DbValueLine field="hidden_side" character={character} ids0Row={ids0Row} variant="underline" />
             </section>
           </SectionToggle>
 
           <SectionToggle 
-            icon="a◀aaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            icon="◀"
             side="left"
             open={openPanels.status}
             onToggle={() => setOpenPanels((s) => ({ ...s, status: !s.status }))}
@@ -2555,6 +2753,7 @@ return (
               longRows={longRows}
               supportRows={supportRows}
               signatureWeapon={signatureWeapon}
+              signatureWeaponLabel={read(ids0Row, 'signature_weapon')}
               weaponImage={weaponImage}
               moreOpen={openPanels.statusMore}
               onToggleMore={() =>
@@ -2570,9 +2769,7 @@ return (
           >
             <FrontGallery
               preview={closedGallery}
-              type0Items={type0Gallery}
-              type1Items={type1Gallery}
-              type2Items={type2Gallery}
+              openItems={openGallery}
               open={openPanels.galleryMore}
               onToggle={() =>
                 setOpenPanels((state) => ({ ...state, galleryMore: !state.galleryMore }))
@@ -2588,14 +2785,12 @@ return (
               open={openPanels.tags}
               onToggle={() => setOpenPanels((s) => ({ ...s, tags: !s.tags }))}
             >
-              <div className="tag-area">
-                <div className="tag-slab">
-                  {randomTags.map((tag, i) => (
-                    <div key={`${tag}-${i}`} className="tag-slab__item">
-                      {tag}
-                    </div>
-                  ))}
-                </div>
+              <div style={{ width: 'fit-content', maxWidth: 'min(100%, 60%)', marginLeft: 'auto', transform: 'skewY(-11.3deg)', transformOrigin: 'top right', display: 'grid', gap: '0.5em' }}>
+                {randomTags.map((tag, i) => (
+                  <div key={`${tag}-${i}`} style={{ width: 'fit-content', maxWidth: '100%', padding: '0.45em 0.8em', background: 'var(--fg)', color: 'var(--bg)', borderRadius: '0.45em', fontStyle: 'normal', whiteSpace: 'nowrap', transform: 'skewY(11.3deg)', opacity: 0, animation: `tagStaggerIn 420ms ease-out ${i * 90}ms forwards` }}>
+                    {tag}
+                  </div>
+                ))}
               </div>
             </SectionToggle>
           ) : null}
@@ -2607,20 +2802,9 @@ return (
             onToggle={() => setOpenPanels((s) => ({ ...s, conditions: !s.conditions }))}
           >
             <section className="grid gap-3">
-              {conditionRows.map(([label, value]) => {
-                const text = read({ v: value } as Row, 'v')
-                if (!text) return null
-                return (
-                  <div key={label} className="grid min-h-[48px] grid-cols-[120px_1fr] items-center gap-2">
-                    <div className="text-right text-[12px] font-bold tracking-[0.1em]">
-                      {label}
-                    </div>
-                    <div className="justify-self-start rounded-[14px] bg-[color:var(--fg)] px-3 py-2 text-[13px] text-[color:var(--bg)]">
-                      {text}
-                    </div>
-                  </div>
-                )
-              })}
+              {conditionRows.map(([field]) => (
+                <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant="reverse" />
+              ))}
             </section>
           </SectionToggle>
 
@@ -2805,28 +2989,32 @@ return (
   swapped
   showNameChanger={false}
   showSex={true}
+  underlineUnits={11}
   onSymbolClick={() => switchView('front')}
 />
           </div>
             </div>
 
-            <div className="text-[12px] leading-5 opacity-85">
-              種族
-              <MaskIcon
-                src={frontRaceImage}
-                style={{
-                  height: '7em',
-                  width: '7em',
-                  color: 'var(--fg)',
-                  display: 'inline-block',
-                }}
-              />
-            </div>
-
+<div style={{ position: 'relative', marginTop: '1em' }}>
+  <div className="field-blurrybox2">
+    <span className="field-label">{read(ids0Row, 'race')}</span>
+    <span className="field-value">
+      {frontRaceImage ? (
+        <MaskIcon
+          src={frontRaceImage}
+          style={{
+            height: '7em',
+            width: '7em',
+            color: 'var(--fg)',
+          }}
+        />
+      ) : null}
+    </span>
+  </div>
+</div>
             <div className="grid gap-3">
               {[
                 'element_affinity',
-                'show_hide',
                 'age_at_death',
                 'intent',
                 'premeditation',
@@ -2845,29 +3033,37 @@ return (
                   return exists(read(character, field))
                 })
                 .map((field) => (
-                  <ValueLine
-                    key={field}
-                    label={read(ids0Row, field)}
-                    value={read(character, field)}
-                  />
+                  <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant={field === 'motive' ? 'blurrybox1' : 'slashbox'} />
                 ))}
             </div>
           </section>
 
+          <ShowMoreToggle
+            open={openPanels.backTimeline}
+            onToggle={() => setOpenPanels((state) => ({ ...state, backTimeline: !state.backTimeline }))}
+          />
+          {openPanels.backTimeline ? (
+            <div className="grid gap-3">
+              <ClickableDiv onClick={() => setOpenPanels((state) => ({ ...state, backTimeline: false }))} className="mx-auto flex items-center justify-center" ariaLabel="年表を閉じる">
+                <MaskIcon src={SHOWMORE_UP} style={{ width: 32, height: 32, color: 'var(--fg)' }} />
+              </ClickableDiv>
+              {['before_birth','infancy','early_childhood','late_childhood','school_age','adolescence','youth','young_adult','mature_adult','middle_age','late_middle_age','elderly','advanced_age','excess','lacking','bad_point'].map((field) => (
+                <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant="blurrybox4" />
+              ))}
+            </div>
+          ) : null}
           <div className="grid gap-3">
-            <ValueLine label="家族" value={read(character, 'family')} />
-            <ValueLine label="背景" value={read(character, 'background')} />
-            <ValueLine label="好き" value={read(character, 'likes')} />
-            <ValueLine label="嫌い" value={read(character, 'dislikes')} />
-            {showHide === '0' && hiddenWhenShowHideZero.has('motive') ? null : (
-              <ValueLine label="動機" value={read(character, 'motive')} />
-            )}
+            <DbValueLine field="family" character={character} ids0Row={ids0Row} variant="blurrybox2" />
+            <DbValueLine field="background" character={character} ids0Row={ids0Row} variant="blurrybox4" />
+            <DbValueLine field="likes" character={character} ids0Row={ids0Row} variant="blurrybox3" />
+            <DbValueLine field="dislikes" character={character} ids0Row={ids0Row} variant="blurrybox3" />
+            {showHide === '0' && hiddenWhenShowHideZero.has('motive') ? null : <DbValueLine field="motive" character={character} ids0Row={ids0Row} variant="blurrybox1" />}
           </div>
         </div>
       ) : null}
 
       {view === 'private' ? (
-        <div className="grid gap-4 bg-white text-black" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="grid gap-4" style={{ position: 'relative', zIndex: 1 }}>
           <section className="grid gap-4">
             <div className="border-b border-black/10 pb-3">
               <div className="flex items-start gap-3">
@@ -2891,15 +3087,19 @@ return (
               'faction1',
               'core_elements',
               'outfit',
+              'ideal_type',
+              'reason_like',
+              'disliked_type',
+              'reason_dislike',
+              'hobbies',
+              'self_rating',
+              'reputation',
+              'motive',
               'memo',
             ]
             .filter((field) => read(character, field))
             .map((field) => (
-              <ValueLine
-                key={field}
-                label={read(ids0Row, field)}
-                value={read(character, field)}
-              />
+              <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant={['outfit','motive','self_rating','reputation'].includes(field) ? 'blurrybox1' : 'blurrybox3'} />
             ))}
             </div>
 
@@ -2912,11 +3112,21 @@ return (
         </div>
       ) : null}
 
-      <div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2" style={{ zIndex: 1000 }}>
+      {/* PAGEUP は中央下。小さな小咄ボタンは右下に置く */}
+      <div
+        className="flex flex-col items-center gap-2"
+        style={{
+          position: 'fixed',
+          left: '50%',
+          bottom: '16px',
+          transform: 'translateX(-50%)',
+          zIndex: 1000,
+        }}
+      >
         <ClickableDiv
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="grid place-items-center rounded-full bg-[color:var(--fg)]"
-          style={{ color: 'var(--bg)', width: '20vw', minWidth: '120px', maxWidth: '260px', height: '72px' }}
+          style={{ color: 'var(--bg)', width: '20vw', height: '20vw' }}
           aria-label="上へ戻る"
         >
           <MaskIcon
@@ -2929,35 +3139,37 @@ return (
           />
         </ClickableDiv>
 
-        <div
-          id="bottom-images"
-          className="fixed bottom-4 right-4 overflow-visible"
-          style={{
-            zIndex: 1000,
-            pointerEvents: isAtBottom ? 'auto' : 'none',
-          }}
-        >
-          {isAtBottom ? (
-            <a
-              id="smalltalk"
-              href="#smalltalk"
-              style={{ color: 'var(--fg)' }}
-              className="inline-flex items-center gap-1 text-[5px] font-bold tracking-[0.08em]"
-            >
-              <MaskIcon
-                src={KOBANASHI}
-                style={{
-                  width: '10em',
-                  height: '10em',
-                  color: 'currentColor',
-                }}
-              />
-            </a>
-          ) : null}
-        </div>
       </div>
 
-      {speech ? <SpeechBubble source={speech.key} text={speech.text} /> : null}
+      <div
+        id="bottom-images"
+        className="overflow-visible"
+        style={{
+          position: 'fixed',
+          right: '16px',
+          bottom: '16px',
+          zIndex: 1000,
+          pointerEvents: 'auto',
+        }}
+      >
+        <a
+          id="smalltalk"
+          href="#smalltalk"
+          style={{ color: 'var(--fg)' }}
+          className="inline-flex items-center gap-1 text-[5px] font-bold tracking-[0.08em]"
+        >
+          <MaskIcon
+            src={KOBANASHI}
+            style={{
+              width: '10em',
+              height: '10em',
+              color: 'currentColor',
+            }}
+          />
+        </a>
+      </div>
+
+      {speech ? <SpeechBubble source={read(ids0Row, speech.key) || speech.key} text={speech.text} /> : null}
       {selectedGallerySrc ? (
         <GalleryLightbox
           src={selectedGallerySrc}
