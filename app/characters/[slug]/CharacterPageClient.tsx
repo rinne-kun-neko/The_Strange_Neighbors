@@ -2019,7 +2019,7 @@ const relatedCards = useMemo(() => {
   })
 }, [character])
 
-// 関連キャラ01～15をDBから取得し、表示時に5件へランダム配置
+/// 関連キャラ01～15をDBから取得し、そこからランダムに5枠作成
 const displayCards = useMemo(() => {
   const slots = Array.from(
     { length: 15 },
@@ -2046,27 +2046,54 @@ const displayCards = useMemo(() => {
 
   if (!allCards.length) return []
 
-  const shuffled = [...allCards].sort(
-    (a, b) => hashText(`${a.label}|${a.href || ''}`) - hashText(`${b.label}|${b.href || ''}`),
-  )
+  // まず実在するキャラをランダムに選ぶ
+  const candidates = [...allCards]
+  const visibleCards: RelatedCard[] = []
 
-  // 5枠に満たない場合のみ ??? で補充
-const visibleCards = shuffled.slice(0, 5)
+  while (visibleCards.length < Math.min(5, allCards.length)) {
+    const picked = randomPick(candidates)
+    visibleCards.push(picked)
 
-while (visibleCards.length < 5) {
-  const fallbackSource = allCards[visibleCards.length % allCards.length]
+    const index = candidates.indexOf(picked)
+    candidates.splice(index, 1)
+  }
 
-  visibleCards.push({
-    label: '???',
-    hoverLabel: '???',
-    color: fallbackSource.color,
-    href: fallbackSource.href,
-  })
-}
+  // 5人に足りない場合は、既に選んだキャラをコピーして補充
+  // ??? は表示しない
+  while (visibleCards.length < 5) {
+    const source = randomPick(allCards)
+
+    visibleCards.push({
+      label: source.label,
+      hoverLabel: source.hoverLabel,
+      color: source.color,
+      href: source.href,
+    })
+  }
+
+  // 同じキャラが隣り合わない並びを優先してランダム配置
+  for (let attempt = 0; attempt < 100; attempt++) {
+    for (let i = visibleCards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[visibleCards[i], visibleCards[j]] = [visibleCards[j], visibleCards[i]]
+    }
+
+    let hasAdjacentDuplicate = false
+
+    for (let i = 1; i < visibleCards.length; i++) {
+      if (visibleCards[i].href === visibleCards[i - 1].href) {
+        hasAdjacentDuplicate = true
+        break
+      }
+    }
+
+    if (!hasAdjacentDuplicate) {
+      break
+    }
+  }
 
   return visibleCards
 }, [character])
-
 const timerRef = useRef<number | null>(null)
 
   // 表/裏/プライベートで背景色を切り替える
