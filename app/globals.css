@@ -20,7 +20,8 @@
 /* スクロールをなめらかにする */
 html{
   scroll-behavior: smooth;
-  overflow-x: clip; /*TASITA*/
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* ページ全体の基本設定 */
@@ -30,14 +31,14 @@ body{
   color: var(--fg); /* 文字色（変数） */
   font-family: "nicokaku-plus_v2.5","Zen Maru Gothic","Yu Mincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS Mincho", serif;
   font-weight: bold; /* ← 太字にする */
-  overflow-x: clip; /*TASITA*/
+  overflow-x: hidden;
+  overflow-y: auto;
   background:linear-gradient(90deg, var(--ggradBack), var(--ggradFront)); 
 }
 
 
 main{
   background:linear-gradient(90deg, var(--ggradBack), var(--ggradFront));
-  overflow-x: clip; /*TASITA*/
 }
 @font-face{
   font-family: "nicokaku-plus_v2.5";
@@ -490,6 +491,26 @@ button{
   border:0;
 }
 
+.dialogue-scroll::-webkit-scrollbar{
+  display:none;
+}
+
+@keyframes nameChangerSpin{
+  0%{ transform:rotate(0deg) scale(1); }
+  45%{ transform:rotate(180deg) scale(1.16); }
+  100%{ transform:rotate(360deg) scale(1); }
+}
+@keyframes nameSwapOut{
+  from{ transform:translateY(0); opacity:1; }
+  55%{ transform:translateY(.9em); opacity:.8; }
+  to{ transform:translateY(2.6em); opacity:0; }
+}
+@keyframes nameSwapIn{
+  from{ transform:translateY(-2.6em); opacity:0; }
+  45%{ transform:translateY(-.7em); opacity:.65; }
+  to{ transform:translateY(0); opacity:1; }
+}
+
 /* Character database field frames. Labels are supplied by the ids=0 row. */
 .field-slashbox,
 .field-blurrybox1,
@@ -596,20 +617,30 @@ button{
   padding-right:1.35em;
 }
 .field-underline{
-  display:flex;
+  display:grid;
+  grid-template-columns:5.5em minmax(0, 1fr);
   align-items:baseline;
-  gap:.65em;
-  width:fit-content;
+  gap:.35em;
+  width:100%;
   max-width:100%;
   padding-bottom:.1em;
 }
-.field-underline > :first-child{ font-size:.78em; }
+.field-underline > :first-child{
+  font-size:.78em;
+  text-align:right;
+}
 .field-underline > :last-child{
-  min-width:10em;
+  min-width:0;
   max-width:100%;
   padding-bottom:.12em;
   border-bottom:.2em solid var(--fg);
   overflow-wrap:anywhere;
+}
+.personality-lines{
+  display:grid;
+  gap:.2em;
+  width:fit-content;
+  max-width:100%;
 }
 .field-reverse{
   display:grid;
@@ -724,7 +755,7 @@ button{
 }
 
 .related-area{
-  margin-top:18px;
+  margin-top:0;
   display:grid;
   gap:10px;
 }
@@ -818,11 +849,11 @@ button{
 .profile-row {
   display: grid;
   grid-template-columns: 3em 6em;
-  min-height: 42px;
+  min-height: 34px;
   border: 2px solid currentColor;
   overflow: hidden;
   width: fit-content;
-  margin: 8px 25px;
+  margin: 4px 0;
 }
 
 .profile-row__label {
@@ -832,7 +863,7 @@ button{
   justify-content: center;
   background: var(--fg);
   color: var(--bg);
-  font-size: 50px;
+  font-size: 18px;
   font-weight: 700;
   text-align: center;
 }
@@ -856,7 +887,7 @@ button{
   align-items:center;
   font-size:18px;
 
-  padding-left:44px;
+  padding-left:18px;
   padding-right:0;
   font-family: "Zen Maru Gothic","Yu Mincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS Mincho", serif;
 }
