@@ -226,7 +226,7 @@ const relationCards: RelatedCard[] = fillRelatedCards(
   pickRandom(relationSlots, 5).map((slot) => ({
     label: slot.label,
     subLabel: slot.subLabel || undefined,
-    href: slot.hrefKey ? `/characters/${slot.hrefKey}` : null,
+    href: slot.hrefKey ? `/${slot.hrefKey}` : null,
     color: slot.colorKey || colorH,
   })),
   colorH,

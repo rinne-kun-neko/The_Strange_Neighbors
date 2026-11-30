@@ -44,6 +44,18 @@ type Speech = {
 
 type DialogueTab = 'daily' | 'room' | 'quest' | 'battle' | 'other'
 
+const INITIAL_OPEN_PANELS = {
+  basic: true,
+  status: true,
+  statusMore: false,
+  gallery: true,
+  galleryMore: false,
+  tags: true,
+  conditions: true,
+  dialogue: true,
+  backTimeline: false,
+}
+
 const DIALOGUE_GROUPS: ReadonlyArray<{
   key: DialogueTab
   label: string
@@ -203,7 +215,7 @@ function buildOriginHref(origin: string) {// 親の値探し
   if (!origin) return ''
   if (origin.startsWith('http://') || origin.startsWith('https://')) return origin
   if (origin.startsWith('/')) return origin
-  return `/characters/${origin}`
+  return `/${origin}`
 }
 
 function MaskIcon({
@@ -313,22 +325,21 @@ function SectionToggle({
         color: 'var(--fg)',
       }}
     >
-      <ClickableDiv
-        onClick={onToggle}
+      <div
         className={[
-          'flex w-full items-center gap-2 py-1',
-          side === 'left'
-            ? 'justify-start'
-            : 'justify-end',
+          'flex items-center gap-2 py-1',
+          side === 'left' ? 'justify-start' : 'justify-end',
         ].join(' ')}
-        ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-        style={{
-          color: 'var(--fg)',
-        }}
+        style={{ color: 'var(--fg)' }}
       >
         {side === 'left' ? (
           <>
-           <span
+           <ClickableDiv
+  onClick={onToggle}
+  ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
+  style={{ width: '1.725em', height: '1.725em', display: 'grid', placeItems: 'center' }}
+>
+<span
   aria-hidden="true"
   style={{
     display: 'block',
@@ -349,6 +360,7 @@ function SectionToggle({
   : 'translateX(-0.2em)',
   }}
 />
+</ClickableDiv>
             {label ? (
               <span className="tracking-[0.08em]">
                 {label}
@@ -363,7 +375,12 @@ function SectionToggle({
               </span>
             ) : null}
 
-            <span
+            <ClickableDiv
+  onClick={onToggle}
+  ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
+  style={{ width: '1.725em', height: '1.725em', display: 'grid', placeItems: 'center' }}
+>
+<span
   aria-hidden="true"
   style={{
     display: 'block',
@@ -384,9 +401,10 @@ transform: open
   : 'translateX(0.2em) scaleX(-1)',
   }}
 />
+</ClickableDiv>
           </>
         )}
-      </ClickableDiv>
+      </div>
 
       <div
         className="grid overflow-hidden"
@@ -548,7 +566,7 @@ function NameSwap({
       style={{
         width: '100%',
         paddingLeft: '18px',
-        minHeight: '7em',
+        minHeight: '4.8em',
       }}
     >
       <div
@@ -559,14 +577,14 @@ function NameSwap({
           alignItems: 'center',
           width: 'max-content',
           maxWidth: '100%',
-          minHeight: '7em',
+          minHeight: '4.8em',
         }}
       >
         <div
           style={{
             position: 'relative',
             width: underlineLength,
-            height: '7em',
+            height: '4.8em',
             overflow: 'hidden',
             perspective: '700px',
           }}
@@ -582,14 +600,14 @@ function NameSwap({
               ariaLabel="名前切り替え"
               style={{
                 position: 'absolute',
-                top: '1.95em',
+                top: '1.4em',
                 left: 0,
                 zIndex: 2,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                animation: 'nameChangerSpin 760ms cubic-bezier(.22,.75,.18,1) both',
+                animation: nameChangerClick > 0 ? 'nameChangerSpin 760ms linear both' : 'none',
               }}
             >
               <MaskIcon
@@ -608,7 +626,7 @@ function NameSwap({
               position: 'absolute',
               left: 0,
               right: 0,
-              top: '0.8em',
+              top: '0.2em',
               height: '1.1em',
               display: 'flex',
               justifyContent: 'center',
@@ -628,7 +646,7 @@ function NameSwap({
                   justifyContent: 'center',
                   alignItems: 'center',
                   width: '100%',
-                  gap: '1.25em',
+                  gap: '15px',
                 }}
               >
                 <div
@@ -665,15 +683,11 @@ function NameSwap({
                 {givenNamePhonetic || '\u00A0'}
               </div>
             ) : surnameAndAlias ? (
-              <div
-                style={{
-                  width: '100%',
-                  textAlign: 'center',
-                  fontSize: '0.72em',
-                  lineHeight: 1,
-                }}
-              >
-                {tempSurnamePhonetic || '\u00A0'}
+              <div style={{ display: 'flex', justifyContent: 'center', width: '100%', gap: '15px' }}>
+                <div style={{ width: '5em', textAlign: 'center', fontSize: '0.72em', lineHeight: 1 }}>
+                  {tempSurnamePhonetic || '\u00A0'}
+                </div>
+                <div style={{ width: '5em' }} />
               </div>
             ) : aliasOnlyBack ? (
               null
@@ -685,8 +699,8 @@ function NameSwap({
               position: 'absolute',
               left: 0,
               right: 0,
-              top: '1.7em',
-              height: '2.5em',
+              top: '1.05em',
+              height: '2.2em',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -741,7 +755,7 @@ function NameSwap({
                     display: 'flex',
                     justifyContent: 'center',
                     alignItems: 'center',
-                    gap: '0.5em',
+                    gap: '15px',
                     width: '100%',
                   }}
                 >
@@ -775,7 +789,7 @@ function NameSwap({
                     display: 'flex',
                     justifyContent: 'center',
                     alignItems: 'center',
-                    gap: '0.5em',
+                    gap: '15px',
                     width: '100%',
                   }}
                 >
@@ -836,7 +850,7 @@ function NameSwap({
               position: 'absolute',
               left: 0,
               width: underlineLength,
-              bottom: '2.0em',
+              bottom: '0.72em',
               height: '0.2em',
               borderRadius: '999px',
               background: 'var(--fg)',
@@ -850,12 +864,12 @@ function NameSwap({
                   bottom: '-0.38em',
                   color: 'var(--fg)',
                   fontFamily: 'Georgia, "Yu Mincho", serif',
-                  fontSize: '0.78em',
+                  fontSize: '0.94em',
                   fontWeight: 700,
                   fontStyle: 'italic',
                   lineHeight: 1,
                   whiteSpace: 'nowrap',
-                  WebkitTextStroke: '2px var(--bg)',
+                  WebkitTextStroke: '2px color-mix(in srgb, var(--bg) 50%, transparent)',
                   paintOrder: 'stroke fill',
                 }}
               >
@@ -867,7 +881,7 @@ function NameSwap({
                 style={{
                   position: 'absolute',
                   right: 0,
-                  bottom: '0.35em',
+                  bottom: '0.14em',
                   fontSize: 'clamp(30px, 5.5vw, 40px)',
                   fontWeight: 900,
                   lineHeight: 1,
@@ -884,14 +898,14 @@ function NameSwap({
         <div
           style={{
             width: '3em',
-            height: '7em',
+            height: '4.8em',
           }}
         />
 
         <div
           style={{
             width: '3.5em',
-            height: '7em',
+            height: '4.8em',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -936,7 +950,7 @@ function ValueLine({
   if (!value || !label) return null
 
   return (
-    <div className="profile-row">
+    <div className="profile-row profile-row--auto-label">
       <div className="profile-row__label">
         {label}
       </div>
@@ -947,7 +961,7 @@ function ValueLine({
     </div>
   )
 }
-type LineVariant = 'slashbox' | 'underline' | 'blurrybox1' | 'blurrybox2' | 'blurrybox3' | 'blurrybox4' | 'reverse'
+type LineVariant = 'slashbox' | 'underline' | 'blurrybox1' | 'blurrybox2' | 'blurrybox3' | 'blurrybox4' | 'reverse' | 'profile'
 
 function BirthdayValueLine({
   character,
@@ -1026,6 +1040,15 @@ function DbValueLine({
     )
   }
 
+  if (variant === 'profile') {
+    return (
+      <div className="profile-row">
+        <span className="profile-row__label">{label}</span>
+        <span className="profile-row__value">{value}</span>
+      </div>
+    )
+  }
+
   return (
     <div
       className={`field-${variant}`}
@@ -1065,6 +1088,17 @@ function PersonalityUnderlineLines({
           </span>
         </div>
       ))}
+    </div>
+  )
+}
+
+function PowerLine({ label, value }: { label: string; value: string }) {
+  if (!label || !value) return null
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: '5px', color: 'var(--fg)', fontWeight: 700 }}>
+      <span>{label}</span>
+      <span style={{ fontWeight: 900 }}>{value}</span>
     </div>
   )
 }
@@ -1114,7 +1148,7 @@ function StatBar({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '5.5em minmax(0,1fr)', alignItems: 'center', gap: '0.7em', minWidth: 0 }}>
       <div style={{ color: 'var(--fg)', fontSize: '0.82em', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{label}</div>
-      <div style={{ position: 'relative', width: '100%', height: '1em', minHeight: 10, border: '1px solid var(--fg)', borderRadius: 999, overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 75%, var(--fg) 25%)' }}>
+      <div style={{ position: 'relative', width: '100%', height: '1em', minHeight: 10, border: '1px solid var(--fg)', borderRadius: 999, overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 20%, transparent)' }}>
         <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${Math.min(percent,100)}%`, minWidth: percent > 0 ? '0.25em' : 0, background: 'var(--fg)', borderRadius: overflow ? 999 : '999px 0 0 999px' }} />
       </div>
     </div>
@@ -1348,6 +1382,9 @@ style={{
   transform: active ? 'scale(1.08)' : 'scale(1)',
     transformOrigin: 'center',
   transition: 'transform 220ms ease, color 220ms ease',
+  WebkitTouchCallout: 'none',
+  WebkitUserSelect: 'none',
+  userSelect: 'none',
   zIndex: active ? 3 : 1,
 }}
       onMouseEnter={() => setActive(true)}
@@ -1356,6 +1393,7 @@ style={{
       onBlur={() => setActive(false)}
       onTouchStart={() => setActive(true)}
       onTouchEnd={() => setActive(false)}
+      onContextMenu={(event) => event.preventDefault()}
     >
 <span
   aria-hidden="true"
@@ -1455,28 +1493,75 @@ function SpeechBubble({
       <div
         style={{
           position: 'relative',
-          width: 'min(100%, 620px)',
-          padding: '1.5em 1.4em 2.5em',
+          width: 'min(100%, 480px)',
+          aspectRatio: '1 / 1',
           color: 'var(--bg)',
-          background: 'var(--fg)',
-          borderRadius: '1em',
-          boxShadow: '0 0 0 2px var(--bg), 0 12px 28px color-mix(in srgb, #000 35%, transparent)',
+          backgroundImage: `url(${RELATED_BALLOON})`,
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center',
+          backgroundSize: 'contain',
+          transform: 'rotate(180deg)',
         }}
       >
         <div
           style={{
+            position: 'absolute',
+            top: '10%',
+            right: '4%',
+            bottom: '22%',
+            left: '4%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere',
             fontSize: '13px',
             lineHeight: 1.9,
+            transform: 'rotate(180deg)',
           }}
         >
           {text}
         </div>
-        <div style={{ position: 'absolute', right: '10%', bottom: '12%', fontSize: '9px', opacity: 0.5, fontWeight: 700 }}>
+        <div style={{ position: 'absolute', right: '10%', bottom: '12%', fontSize: '9px', opacity: 0.5, fontWeight: 700, transform: 'rotate(180deg)' }}>
           {source}
         </div>
       </div>
+    </div>
+  )
+}
+
+function assetSource(source: string) {
+  if (!source) return ''
+  return source.startsWith('/') || /^https?:\/\//.test(source) ? source : `/${source}`
+}
+
+function NowLoadingScreen({ image, progress }: { image: string; progress: number }) {
+  const percent = Math.max(8, Math.min(100, Math.round(progress * 100)))
+
+  return (
+    <div
+      aria-live="polite"
+      aria-label="読み込み中"
+      style={{
+        position: 'fixed', inset: 0, zIndex: 1600, display: 'grid', alignItems: 'end',
+        padding: '0 10px 32px', background: 'var(--bg)', color: 'var(--fg)',
+      }}
+    >
+      <div style={{ position: 'relative', width: '100%', height: '42px', borderBottom: '4px solid var(--fg)' }}>
+        <div style={{ width: `${percent}%`, height: '100%', background: 'var(--fg)', transition: 'width 220ms ease-out' }} />
+        {image ? (
+          <img
+            src={image}
+            alt=""
+            style={{
+              position: 'absolute', right: `calc(${100 - percent}% - 1px)`, bottom: 0,
+              width: '56px', height: '56px', objectFit: 'contain', objectPosition: 'bottom right',
+            }}
+          />
+        ) : null}
+      </div>
+      <span style={{ marginTop: '8px', fontSize: '12px', letterSpacing: '.12em' }}>now loading</span>
     </div>
   )
 }
@@ -1511,27 +1596,27 @@ function DialogueFrame({
   return (
     <div
       style={{
-        width: '85%',
+        width: '93%',
         maxWidth: 'none',
-        aspectRatio: '2.2 / 1',
-        minHeight: '180px',
+        aspectRatio: '1 / 1',
         marginInline: 'auto',
-        padding: '10px',
+        padding: '15px 6px 6px',
         overflow: 'hidden',
         border: '3px solid var(--fg)',
         borderRadius: '1em',
         background: 'color-mix(in srgb, var(--bg) 10%, transparent)',
-        backdropFilter: 'blur(8px)',
+        backdropFilter: 'blur(3px)',
         display: 'grid',
-        gridTemplateColumns: 'calc(5.4em + 1.2em) minmax(0, 1fr)',
-        gap: '10px',
+        gridTemplateColumns: '12% minmax(0, 1fr)',
+        gridTemplateRows: 'minmax(0, 1fr)',
+        gap: '6px',
       }}
     >
       <div
         style={{
           display: 'grid',
           gridTemplateRows: 'repeat(5, minmax(0, 1fr))',
-          height: '60%',
+          height: '40%',
           alignSelf: 'start',
           gap: '6px',
           alignItems: 'stretch',
@@ -1547,15 +1632,22 @@ function DialogueFrame({
               style={{
                 minWidth: 0,
                 minHeight: 0,
-                padding: '.55em .6em',
+                padding: '.55em 6px',
                 border: '2px solid var(--fg)',
-                borderRadius: '.75em',
+                borderRadius: '.25em',
                 background: active ? 'var(--fg)' : 'color-mix(in srgb, var(--bg) 10%, transparent)',
                 color: active ? 'var(--bg)' : 'var(--fg)',
-                fontSize: '1.35em',
-                fontWeight: 900,
+                fontSize:
+                  group.label.length === 1
+                    ? '1.2em'
+                    : group.label.length === 2
+                      ? '.84em'
+                      : '.6em',
+                fontWeight: 1000,
                 lineHeight: 1,
                 textAlign: 'center',
+                display: 'grid',
+                placeItems: 'center',
                 boxShadow: active ? 'none' : 'inset 0 0 12px color-mix(in srgb, var(--fg) 18%, transparent)',
                 backdropFilter: active ? 'none' : 'blur(7px)',
                 transition: 'background-color 180ms ease, color 180ms ease',
@@ -1571,13 +1663,15 @@ function DialogueFrame({
         ref={scrollAreaRef}
         className="dialogue-scroll"
         style={{
-          minHeight: 0,
-          overflowY: 'auto',
+          height: 'auto',
+          minHeight: 'auto',
+          minWidth: 0,
+          overflow: 'visible',
           scrollbarWidth: 'none',
-          overscrollBehavior: 'auto',
           display: 'grid',
           alignContent: 'start',
-          gap: '8px',
+          alignSelf: 'start',
+          gap: '6px',
           padding: 0,
         }}
       >
@@ -1586,18 +1680,18 @@ function DialogueFrame({
             key={field}
             style={{
               position: 'relative',
-              border: '10px solid var(--fg)',
+              border: '2px solid var(--fg)',
               borderRadius: '.9em',
               background: 'color-mix(in srgb, var(--bg) 50%, transparent)',
               boxShadow: 'inset 0 0 16px color-mix(in srgb, var(--fg) 16%, transparent)',
-              backdropFilter: 'blur(8px)',
+              backdropFilter: 'blur(3px)',
               overflow: 'hidden',
             }}
           >
             <div
               style={{
                 minWidth: 0,
-                padding: '.75em .85em 2.2em',
+                padding: '6px 6px 21px',
                 whiteSpace: 'pre-wrap',
                 overflowWrap: 'anywhere',
                 fontSize: '1em',
@@ -1609,8 +1703,10 @@ function DialogueFrame({
             <div
               style={{
                 position: 'absolute',
-                right: '.7em',
-                bottom: '.55em',
+                right: '12px',
+                bottom: '5px',
+                height: '15px',
+                lineHeight: '15px',
                 maxWidth: '80%',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -1846,6 +1942,8 @@ function GalleryLightbox({
       <img
         src={src}
         alt=""
+        loading="lazy"
+        decoding="async"
         draggable={false}
         style={{
           display: 'block',
@@ -1901,6 +1999,8 @@ function GalleryTile({
       <img
         src={src}
         alt=""
+        loading="lazy"
+        decoding="async"
         style={{
           display: 'block',
           width: '100%',
@@ -2181,7 +2281,7 @@ function FrontStatusPanel({
       {powerRows.length ? (
         <div className="grid gap-3" style={{ width: 'min(100%, 420px)' }}>
           {powerRows.map(([label, value]) => (
-            <ValueLine key={label} label={label} value={value} />
+            <PowerLine key={label} label={label} value={value} />
           ))}
         </div>
       ) : null}
@@ -2265,22 +2365,15 @@ export default function CharacterPageClient({
   // 表裏の切り替え時に一瞬だけ重ねるオーバーレイ
   const [transition, setTransition] = useState<'toBack' | 'toFront' | 'toPrivate' | null>(null)
   const [isAtBottom, setIsAtBottom] = useState(false)
+  const [hasReachedBottom, setHasReachedBottom] = useState(false)
   const [scrollY, setScrollY] = useState(0)
   const [scrollMax, setScrollMax] = useState(0)
   const [speech, setSpeech] = useState<Speech | null>(null)
   const [selectedGallery, setSelectedGallery] = useState<GalleryRow | null>(null)
   const [nameSwapped, setNameSwapped] = useState(false)
-  const [openPanels, setOpenPanels] = useState({
-    basic: true,
-    status: true,
-    statusMore: false,
-    gallery: true,
-    galleryMore: false,
-    tags: true,
-    conditions: true,
-    dialogue: true,
-    backTimeline: false,
-  })
+  const [pageReady, setPageReady] = useState(false)
+  const [loadProgress, setLoadProgress] = useState(0)
+  const [openPanels, setOpenPanels] = useState(INITIAL_OPEN_PANELS)
 
 // 関連キャラ5枠をDBから作成
 const relatedCards = useMemo(() => {
@@ -2296,7 +2389,7 @@ const relatedCards = useMemo(() => {
       label,
       hoverLabel,
       color,
-      href: id ? `/characters/${id}` : '',
+      href: id ? `/${id}` : '',
     }
   })
 
@@ -2342,7 +2435,7 @@ const displayCards = useMemo(() => {
         label: label || '???',
         hoverLabel: hoverLabel || undefined,
         color: color || undefined,
-        href: href ? `/characters/${href}` : undefined,
+        href: href ? `/${href}` : undefined,
       } as RelatedCard
     })
     .filter((card): card is RelatedCard => card !== null)
@@ -2413,6 +2506,18 @@ const timerRef = useRef<number | null>(null)
     } as CSSProperties
   }, [view, color, colorV, colorH])
 
+  useEffect(() => {
+    const pageBackground = view === 'front' ? colorV : view === 'back' ? color : '#000000'
+    const previousHtmlBackground = document.documentElement.style.background
+    const previousBodyBackground = document.body.style.background
+    document.documentElement.style.background = pageBackground
+    document.body.style.background = pageBackground
+    return () => {
+      document.documentElement.style.background = previousHtmlBackground
+      document.body.style.background = previousBodyBackground
+    }
+  }, [view, color, colorV])
+
   const alias = read(character, 'alias')
   const tempSurname = read(character, 'temp_surname')
   const givenName = read(character, 'given_name')
@@ -2435,23 +2540,20 @@ const timerRef = useRef<number | null>(null)
     raceImage ||
     read(character, 'race_image') ||
     read(ids0Row, 'race_image')
-  const frontDeathImage =
-    deathImage ||
-    read(character, 'death_image') ||
-    read(character, 'stand_image') ||
-    read(ids0Row, 'stand_image')
+  const directDeathImage = read(character, 'death_image')
+  const nowLoadingImage =
+    read(character, 'nowloading_image') || frontSymbolImage || read(ids0Row, 'symbol_image')
 
   const backPortrait = useMemo(() => {
-    const death = frontDeathImage
-    if (death) return { src: death, reversed: false }
+    if (directDeathImage) return { src: directDeathImage, reversed: false }
 
     if (frontStandImage) return { src: frontStandImage, reversed: true }
 
     const ids0Stand = read(ids0Row, 'stand_image')
-    if (ids0Stand) return { src: ids0Stand, reversed: false }
+    if (ids0Stand) return { src: ids0Stand, reversed: true }
 
     return { src: '', reversed: false }
-  }, [character, frontDeathImage, frontStandImage])
+  }, [directDeathImage, frontStandImage, ids0Row])
 
 const birthMonth = read(character, 'birth_month')
 const birthDay = read(character, 'birth_day')
@@ -2668,12 +2770,16 @@ const basicRows = [
     !openPanels.backTimeline
 
   useEffect(() => {
+    if (!allClosed) setSpeech(null)
+  }, [allClosed])
+
+  useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY || 0
       const max = document.documentElement.scrollHeight - window.innerHeight
       setScrollY(y)
       setScrollMax(max)
-      setIsAtBottom(max <= 0 ? true : y >= max - 24)
+      setIsAtBottom(max > 0 && y >= max - 24)
     }
 
     onScroll()
@@ -2687,6 +2793,10 @@ const basicRows = [
   }, [view])
 
   useEffect(() => {
+    if (isAtBottom) setHasReachedBottom(true)
+  }, [isAtBottom])
+
+  useEffect(() => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current)
     }
@@ -2695,6 +2805,14 @@ const basicRows = [
   const switchView = (next: 'front' | 'back' | 'private') => {
     if (timerRef.current) window.clearTimeout(timerRef.current)
     if (view === next) return
+
+    setSpeech(null)
+    setNameSwapped(false)
+    setHasReachedBottom(false)
+    setOpenPanels(INITIAL_OPEN_PANELS)
+    setDialogueTab('daily')
+    setDialogueResetKey((key) => key + 1)
+    window.scrollTo({ top: 0, behavior: 'auto' })
 
     const nextTransition =
       view === 'front' && next === 'back'
@@ -2760,6 +2878,44 @@ const safeGallery = useMemo(() => gallery ?? [], [gallery])
     return filled.slice(0, 8)
   }, [closedGallerySource, alias, suggestedAlias])
 
+  useEffect(() => {
+    const imageSources = [
+      frontStandImage,
+      frontSymbolImage,
+      nowLoadingImage,
+      ...closedGallery.map(gallerySource),
+    ].map(assetSource).filter(Boolean)
+    const uniqueSources = [...new Set(imageSources)]
+    let cancelled = false
+    let complete = 0
+
+    if (!uniqueSources.length) {
+      setLoadProgress(1)
+      setPageReady(true)
+      return
+    }
+
+    setPageReady(false)
+    setLoadProgress(0)
+    const finishOne = () => {
+      complete += 1
+      if (cancelled) return
+      setLoadProgress(complete / uniqueSources.length)
+      if (complete === uniqueSources.length) setPageReady(true)
+    }
+
+    uniqueSources.forEach((source) => {
+      const image = new Image()
+      image.onload = finishOne
+      image.onerror = finishOne
+      image.src = source
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [closedGallery, frontStandImage, frontSymbolImage, nowLoadingImage])
+
   // showmore 展開後のギャラリー一覧
   const openGallery = safeGallery.filter((item) => {
     const names = Object.entries(item)
@@ -2801,6 +2957,11 @@ const safeGallery = useMemo(() => gallery ?? [], [gallery])
 return (
     <main
       className="mx-auto min-h-screen max-w-screen w-full px-3 pt-16"
+      onClick={(event) => {
+        if (allClosed && !speech && !(event.target as HTMLElement).closest('button, a')) {
+          setSpeech(randomPick(speechPool))
+        }
+      }}
       style={{
         ...pageStyle,
         color: 'var(--fg)',
@@ -2872,7 +3033,7 @@ return (
   >
     <Link
   id="top-logo"
-  href="/characters/aleph"
+  href="/"
   className="block text-[color:var(--fg)] cursor-default no-underline"
   style={{
     display: 'block',
@@ -2923,20 +3084,6 @@ return (
   }}
 />
           </ClickableDiv>
-      {allClosed && speechPool.length ? (
-        <ClickableDiv
-          onClick={() => setSpeech(randomPick(speechPool))}
-          ariaLabel="セリフを表示"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1,
-            cursor: 'pointer',
-          }}
-        >
-          <span />
-        </ClickableDiv>
-      ) : null}
 
       {activeStandImage ? (
         <div
@@ -2997,7 +3144,7 @@ return (
   swapped={nameSwapped}
   onNameChangerClick={handleNameChangerClick}
   showNameChanger={true}
-  showSex={false}
+  showSex={true}
   underlineUnits={10}
   onSymbolClick={() => switchView('back')}/> 
 </div>
@@ -3057,6 +3204,7 @@ return (
       field={field}
       character={character}
       ids0Row={ids0Row}
+      variant="profile"
     />
   )
 })}
@@ -3349,16 +3497,16 @@ return (
           </div>
             </div>
 
-<div style={{ position: 'relative', marginTop: '1em' }}>
-  <div className="field-blurrybox2">
-    <span className="field-label">{read(ids0Row, 'race')}</span>
-    <span className="field-value">
+<div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1em' }}>
+  <div style={{ position: 'relative', width: '8.5em', aspectRatio: '1 / 1', border: '2px solid var(--fg)', borderRadius: '.8em', display: 'grid', placeItems: 'center', overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 20%, transparent)' }}>
+    <span style={{ position: 'absolute', left: '.45em', top: '.35em', fontSize: '.78em', fontWeight: 700 }}>{read(ids0Row, 'race')}</span>
+    <span>
       {frontRaceImage ? (
         <MaskIcon
           src={frontRaceImage}
           style={{
-            height: '7em',
-            width: '7em',
+            height: '6.5em',
+            width: '6.5em',
             color: 'var(--fg)',
           }}
         />
@@ -3366,7 +3514,7 @@ return (
     </span>
   </div>
 </div>
-            <div className="grid gap-3">
+            <div className="grid gap-3 back-fact-list">
               {[
                 'element_affinity',
                 'age_at_death',
@@ -3467,7 +3615,7 @@ return (
       ) : null}
 
       {/* PAGEUP は中央下。小さな小咄ボタンは右下に置く */}
-      <div
+      {scrollY > 2 ? <div
         className="flex flex-col items-center gap-2"
         style={{
           position: 'fixed',
@@ -3493,15 +3641,15 @@ return (
           />
         </ClickableDiv>
 
-      </div>
+      </div> : null}
 
-      <div
+      {hasReachedBottom ? <div
         id="bottom-images"
         className="overflow-visible"
         style={{
           position: 'fixed',
           right: '16px',
-          bottom: '16px',
+          bottom: '45%',
           zIndex: 1000,
           pointerEvents: 'auto',
         }}
@@ -3521,7 +3669,7 @@ return (
             }}
           />
         </a>
-      </div>
+      </div> : null}
 
       {speech ? <SpeechBubble source={read(ids0Row, speech.key) || speech.key} text={speech.text} /> : null}
       {selectedGallerySrc ? (
@@ -3531,6 +3679,7 @@ return (
           backdropColor={view === 'front' ? colorV : view === 'back' ? color : '#ffffff'}
         />
       ) : null}
+      {!pageReady ? <NowLoadingScreen image={assetSource(nowLoadingImage)} progress={loadProgress} /> : null}
 </main>
   )
 }

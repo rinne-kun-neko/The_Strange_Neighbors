@@ -1,63 +1,35 @@
 import { supabase } from '@/lib/supabaseClient'
+import TopPageClient from './TopPageClient'
+
+type CharacterRow = {
+  ids?: number | string | null
+  suggested_alias?: string | null
+  color?: string | null
+  window_image?: string | null
+  symbol_image?: string | null
+}
 
 export default async function Page() {
-  const [
-    { data: characters, error: characterError },
-    { data: glossary, error: glossaryError },
-    { data: kobanashi, error: kobanashiError },
-    { data: gallery, error: galleryError },
-  ] = await Promise.all([
+  const [{ data: characters, error }, { data: ids0Row }] = await Promise.all([
     supabase
       .from('characters')
-      .select('*')
-      .limit(10),
-
+      .select('ids, suggested_alias, color, window_image, symbol_image')
+      .order('ids', { ascending: true }),
     supabase
-      .from('glossary')
-      .select('*'),
-
-    supabase
-      .from('character_kobanashi')
-      .select('*'),
-
-    supabase
-      .from('gallery')
-      .select('*'),
+      .from('characters')
+      .select('symbol_image')
+      .eq('ids', 0)
+      .maybeSingle<CharacterRow>(),
   ])
 
-  if (characterError) {
-    return <div>characters エラー: {characterError.message}</div>
-  }
-
-  if (glossaryError) {
-    return <div>glossary エラー: {glossaryError.message}</div>
-  }
-
-  if (kobanashiError) {
-    return (
-      <div>
-        character_kobanashi エラー: {kobanashiError.message}
-      </div>
-    )
-  }
-
-  if (galleryError) {
-    return <div>gallery エラー: {galleryError.message}</div>
+  if (error) {
+    return <main>characters エラー: {error.message}</main>
   }
 
   return (
-    <div>
-      <h2>characters</h2>
-      <pre>{JSON.stringify(characters, null, 2)}</pre>
-
-      <h2>glossary</h2>
-      <pre>{JSON.stringify(glossary, null, 2)}</pre>
-
-      <h2>character_kobanashi</h2>
-      <pre>{JSON.stringify(kobanashi, null, 2)}</pre>
-
-      <h2>gallery</h2>
-      <pre>{JSON.stringify(gallery, null, 2)}</pre>
-    </div>
+    <TopPageClient
+      characters={(characters ?? []) as CharacterRow[]}
+      fallbackSymbol={ids0Row?.symbol_image ?? ''}
+    />
   )
 }
