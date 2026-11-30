@@ -1077,13 +1077,21 @@ function PersonalityUnderlineLines({
   if (!rows.length) return null
 
   const valueWidth = Math.max(...rows.map(({ value }) => Array.from(value).length)) + 1
+  const labelWidth = Math.max(...rows.map(({ label }) => Array.from(label).length))
 
   return (
     <div className="personality-lines">
       {rows.map(({ field, label, value }) => (
-        <div key={field} className="field-underline" style={{ width: 'fit-content' }}>
-          <span style={{ fontSize: '1.2em' }}>{label}</span>
-          <span style={{ width: `${valueWidth}ch`, maxWidth: 'calc(100vw - 9em)', paddingBottom: '0.04em' }}>
+        <div
+          key={field}
+          className="field-underline"
+          style={{
+            width: 'fit-content',
+            gridTemplateColumns: `${labelWidth}ch ${valueWidth}ch`,
+          }}
+        >
+          <span>{label}</span>
+          <span style={{ width: `${valueWidth}ch`, maxWidth: 'calc(100vw - 9em)' }}>
             {value}
           </span>
         </div>
@@ -1580,18 +1588,27 @@ function DialogueFrame({
   resetKey: number
 }) {
   const scrollAreaRef = useRef<HTMLDivElement>(null)
-  const activeGroup = DIALOGUE_GROUPS.find((group) => group.key === activeTab) ?? DIALOGUE_GROUPS[0]
-  const lines = activeGroup.fields
-    .map((field) => ({
-      field,
-      label: read(ids0Row, field) || DIALOGUE_FALLBACK_LABELS[field] || field,
-      value: read(character, field),
-    }))
-    .filter(({ value }) => Boolean(value))
+  const availableGroups = DIALOGUE_GROUPS.map((group) => ({
+    ...group,
+    lines: group.fields
+      .map((field) => ({
+        field,
+        label: read(ids0Row, field) || DIALOGUE_FALLBACK_LABELS[field] || field,
+        value: read(character, field),
+      }))
+      .filter(({ value }) => Boolean(value)),
+  })).filter((group) => group.lines.length > 0)
+  const resolvedTab = availableGroups.some((group) => group.key === activeTab)
+    ? activeTab
+    : availableGroups[0]?.key
+  const activeGroup = availableGroups.find((group) => group.key === resolvedTab)
+  const lines = activeGroup?.lines ?? []
 
   useEffect(() => {
     scrollAreaRef.current?.scrollTo({ top: 0, behavior: 'auto' })
   }, [activeTab, resetKey])
+
+  if (!activeGroup) return null
 
   return (
     <div
@@ -1600,30 +1617,32 @@ function DialogueFrame({
         maxWidth: 'none',
         aspectRatio: '1 / 1',
         marginInline: 'auto',
-        padding: '15px 6px 6px',
+        padding: 0,
         overflow: 'hidden',
+        position: 'relative',
         border: '3px solid var(--fg)',
         borderRadius: '1em',
         background: 'color-mix(in srgb, var(--bg) 10%, transparent)',
         backdropFilter: 'blur(3px)',
-        display: 'grid',
-        gridTemplateColumns: '12% minmax(0, 1fr)',
-        gridTemplateRows: 'minmax(0, 1fr)',
-        gap: '6px',
+        display: 'block',
       }}
     >
       <div
         style={{
           display: 'grid',
           gridTemplateRows: 'repeat(5, minmax(0, 1fr))',
+          position: 'absolute',
+          top: '15px',
+          bottom: '6px',
+          left: '6px',
+          width: '12%',
           height: '40%',
-          alignSelf: 'start',
           gap: '6px',
           alignItems: 'stretch',
         }}
       >
-        {DIALOGUE_GROUPS.map((group) => {
-          const active = group.key === activeTab
+        {availableGroups.map((group) => {
+          const active = group.key === resolvedTab
           return (
             <ClickableDiv
               key={group.key}
@@ -1632,7 +1651,7 @@ function DialogueFrame({
               style={{
                 minWidth: 0,
                 minHeight: 0,
-                padding: '.55em 6px',
+                padding: 0,
                 border: '2px solid var(--fg)',
                 borderRadius: '.25em',
                 background: active ? 'var(--fg)' : 'color-mix(in srgb, var(--bg) 10%, transparent)',
@@ -1663,14 +1682,21 @@ function DialogueFrame({
         ref={scrollAreaRef}
         className="dialogue-scroll"
         style={{
-          height: 'auto',
-          minHeight: 'auto',
+          minHeight: 0,
           minWidth: 0,
-          overflow: 'visible',
+          position: 'absolute',
+          top: '15px',
+          left: 'calc(12% + 12px)',
+          right: '6px',
+          bottom: '6px',
+          overflowY: 'auto',
           scrollbarWidth: 'none',
+          overscrollBehavior: 'contain',
+          WebkitOverflowScrolling: 'touch',
+          touchAction: 'pan-y',
           display: 'grid',
+          gridAutoRows: 'max-content',
           alignContent: 'start',
-          alignSelf: 'start',
           gap: '6px',
           padding: 0,
         }}
@@ -1680,11 +1706,8 @@ function DialogueFrame({
             key={field}
             style={{
               position: 'relative',
-              border: '2px solid var(--fg)',
+              border: '4px solid var(--fg)',
               borderRadius: '.9em',
-              background: 'color-mix(in srgb, var(--bg) 50%, transparent)',
-              boxShadow: 'inset 0 0 16px color-mix(in srgb, var(--fg) 16%, transparent)',
-              backdropFilter: 'blur(3px)',
               overflow: 'hidden',
             }}
           >
@@ -2759,6 +2782,9 @@ const basicRows = [
       .map(([key, text]) => ({ key, text }))
   }, [character])
 
+  const hasDialogueContent = DIALOGUE_GROUPS.some((group) =>
+    group.fields.some((field) => Boolean(read(character, field))),
+  )
   const allClosed =
     !openPanels.basic &&
     !openPanels.status &&
@@ -2766,7 +2792,7 @@ const basicRows = [
     !openPanels.galleryMore &&
     !openPanels.tags &&
     !openPanels.conditions &&
-    !openPanels.dialogue &&
+    (!hasDialogueContent || !openPanels.dialogue) &&
     !openPanels.backTimeline
 
   useEffect(() => {
@@ -2956,7 +2982,7 @@ const safeGallery = useMemo(() => gallery ?? [], [gallery])
 
 return (
     <main
-      className="mx-auto min-h-screen max-w-screen w-full px-3 pt-16"
+      className="mx-auto min-h-screen max-w-screen w-full pt-16"
       onClick={(event) => {
         if (allClosed && !speech && !(event.target as HTMLElement).closest('button, a')) {
           setSpeech(randomPick(speechPool))
@@ -2967,6 +2993,7 @@ return (
         color: 'var(--fg)',
         position: 'relative',
         minHeight: '110vh',
+        paddingInline: '3%',
         paddingBottom: 'calc(max(96px, 20vw) + 48px)',
         background: 'var(--bg)',
       }}
@@ -3295,7 +3322,7 @@ return (
             </section>
           </SectionToggle>
 
-          <div>
+          {hasDialogueContent ? <div>
           <SectionToggle
             icon="◀"
             side="left"
@@ -3464,7 +3491,7 @@ return (
               </> : null}
             </section>
           </SectionToggle>
-          </div>
+          </div> : null}
 
           <section className="related-area overflow-x-auto" style={{ marginRight: '16px' }}>
             <RelatedBubble items={displayCards} />

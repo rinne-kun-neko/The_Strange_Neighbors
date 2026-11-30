@@ -654,16 +654,16 @@ button:active{
   padding-bottom:.1em;
 }
 .field-underline > :first-child{
-  font-size:.78em;
+  font-size:1.2em;
   text-align:right;
 }
 .field-underline > :last-child{
   min-width:0;
   max-width:100%;
-  padding-bottom:0;
-  border-bottom:.2em solid var(--fg);
+  padding-bottom:1px;
+  border-bottom:1px solid var(--fg);
   white-space:nowrap;
-  transform:translateY(-.08em);
+  transform:none;
 }
 .personality-lines{
   display:grid;
@@ -878,12 +878,14 @@ button:active{
 .profile-row {
   display: grid;
   grid-template-columns: 3em 6em;
-  min-height: 28px;
+  min-height: 1.65em;
   border: 2px solid currentColor;
   overflow: hidden;
-  border-radius: .5em;
+  border-radius: 0;
   width: fit-content;
   margin: 2px 0;
+  font-size: 58%;
+  line-height: 1.2;
 }
 
 .profile-row__label {
@@ -893,9 +895,10 @@ button:active{
   justify-content: center;
   background: var(--fg);
   color: var(--bg);
-  font-size: 18px;
+  font-size: 1em;
   font-weight: 700;
   text-align: center;
+  white-space: nowrap;
 }
 
 .profile-row--auto-label{
@@ -906,23 +909,22 @@ button:active{
   content: "";
   position: absolute;
   top: 0;
-  right: -10px;
-  width: 20px;
+  right: -.75em;
+  z-index: 1;
+  width: .5em;
   height: 100%;
-
   background: var(--fg);
-  transform: skewX(-30deg);
-    z-index:-1;
-
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 .profile-row__value{/*内容*/
   display:flex;
   align-items:center;
-  font-size:18px;
-
-  padding-left:18px;
-  padding-right:0;
+  justify-content:center;
+  min-width: 0;
+  font-size:1em;
+  white-space: nowrap;
+  padding-inline:1em .25em;
   font-family: "Zen Maru Gothic","Yu Mincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS Mincho", serif;
 }
 
@@ -986,6 +988,7 @@ button:active{
 .top-page {
   position: relative;
   overflow: hidden;
+  padding-inline: 3%;
   padding-top: 10vh;
   padding-bottom: 26vh;
 }
@@ -1157,7 +1160,7 @@ button:active{
 
 .character-list-page {
   min-height: 100svh;
-  padding: 96px 10px calc(20vw + 36px);
+  padding: 96px 3% calc(20vw + 36px);
   background: linear-gradient(to bottom, var(--top-blue), var(--top-pink));
 }
 
@@ -1206,7 +1209,7 @@ button:active{
 .character-list-header {
   position: fixed;
   top: 0;
-  left: 0;
+  left: 3%;
   z-index: 1000;
   width: auto;
   min-height: 56px;
@@ -1246,7 +1249,7 @@ background:linear-gradient(90deg, var(--ggradBack), var(--ggradFront));
 #top-logo{
   position:fixed;
   top:-35px;
-  left:12px;
+  left:3%;
   width:44px;
   height:44px;
   z-index:70;

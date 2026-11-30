@@ -7,7 +7,7 @@ export default function Loading() {
         minHeight: '100svh',
         display: 'grid',
         alignItems: 'end',
-        padding: '0 10px 32px',
+        padding: '0 3% 32px',
         background: 'var(--bg)',
         color: 'var(--fg)',
       }}
