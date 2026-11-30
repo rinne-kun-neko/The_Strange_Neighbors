@@ -147,10 +147,8 @@ const PRIVATE_BUTTON =
 const RELATED_BALLOON = '/hukidashi.PNG'
 const KOBANASHI =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/kobanashi2.svg'
-const SHOWMORE_UP =
-'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/showmore_upper.svg'
-const SHOWMORE_DOWN =
-'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/showmore_downer.svg'
+const SHOWMORE_UP = '/showmore.svg'
+const SHOWMORE_DOWN = '/showmore.svg'
 const PAGE_UP =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/pageup.svg'
 const ZODIAC_IMAGES: Record<string, string> = {
@@ -309,6 +307,8 @@ function SectionToggle({
   open,
   onToggle,
   children,
+  allowOverflow = false,
+  toggleBehind = false,
 }: {
   label?: string
   icon?: string
@@ -316,6 +316,8 @@ function SectionToggle({
   open: boolean
   onToggle: () => void
   children: ReactNode
+  allowOverflow?: boolean
+  toggleBehind?: boolean
 }) {
   return (
     <section
@@ -327,17 +329,24 @@ function SectionToggle({
     >
       <div
         className={[
-          'flex items-center gap-2 py-1',
+          'flex items-center gap-2 py-0',
           side === 'left' ? 'justify-start' : 'justify-end',
         ].join(' ')}
-        style={{ color: 'var(--fg)' }}
+        style={{
+          color: 'var(--fg)',
+          width: 'fit-content',
+          position: toggleBehind ? 'absolute' : 'relative',
+          top: 0,
+          left: 0,
+          zIndex: toggleBehind ? 0 : 1,
+        }}
       >
         {side === 'left' ? (
           <>
            <ClickableDiv
   onClick={onToggle}
   ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-  style={{ width: '1.725em', height: '1.725em', display: 'grid', placeItems: 'center' }}
+  style={{ width: '1.15em', height: '1.15em', display: 'grid', placeItems: 'center', background: 'transparent', border: 0 }}
 >
 <span
   aria-hidden="true"
@@ -378,7 +387,7 @@ function SectionToggle({
             <ClickableDiv
   onClick={onToggle}
   ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-  style={{ width: '1.725em', height: '1.725em', display: 'grid', placeItems: 'center' }}
+  style={{ width: '1.15em', height: '1.15em', display: 'grid', placeItems: 'center', background: 'transparent', border: 0 }}
 >
 <span
   aria-hidden="true"
@@ -413,9 +422,15 @@ transform: open
           opacity: open ? 1 : 0,
           transform: open ? 'translateX(0)' : `translateX(${side === 'left' ? '-1.5em' : '1.5em'})`,
           transition: 'grid-template-rows 500ms ease-out, opacity 350ms ease-out, transform 500ms ease-out',
+          position: 'relative',
+          zIndex: 1,
+          overflow: open && allowOverflow ? 'visible' : 'hidden',
         }}
       >
-        <div className="min-h-0 overflow-hidden">
+        <div
+          className="min-h-0"
+          style={{ overflow: open && allowOverflow ? 'visible' : 'hidden' }}
+        >
           <div className="grid gap-2">
             {children}
           </div>
@@ -452,7 +467,10 @@ function ShowMoreToggle({
       ].join(' ')}
       ariaLabel="もっと見る"
     >
-      <span>showmore↴</span>
+      <MaskIcon
+        src={SHOWMORE_DOWN}
+        style={{ width: 113, height: 18, color: 'currentColor' }}
+      />
     </ClickableDiv>
   )
 }
@@ -1104,7 +1122,7 @@ function PowerLine({ label, value }: { label: string; value: string }) {
   if (!label || !value) return null
 
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: '5px', color: 'var(--fg)', fontWeight: 700 }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: '5px', color: 'var(--fg)', fontWeight: 700, fontSize: '.8em' }}>
       <span>{label}</span>
       <span style={{ fontWeight: 900 }}>{value}</span>
     </div>
@@ -1151,13 +1169,13 @@ function StatBar({
   const isSmall = label === 'コミュ力' || label === '外見'
   const baseMax = isSmall ? 18 : 100
   const percent = Math.max(0, (n / baseMax) * 100)
-  const overflow = percent >= 100
+  const overflow = percent > 100
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '5.5em minmax(0,1fr)', alignItems: 'center', gap: '0.7em', minWidth: 0 }}>
-      <div style={{ color: 'var(--fg)', fontSize: '0.82em', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{label}</div>
-      <div style={{ position: 'relative', width: '100%', height: '1em', minHeight: 10, border: '1px solid var(--fg)', borderRadius: 999, overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 20%, transparent)' }}>
-        <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${Math.min(percent,100)}%`, minWidth: percent > 0 ? '0.25em' : 0, background: 'var(--fg)', borderRadius: overflow ? 999 : '999px 0 0 999px' }} />
+    <div style={{ display: 'grid', gridTemplateColumns: '4em minmax(0,1fr)', alignItems: 'end', gap: 0, minWidth: 0, width: '100%' }}>
+      <div style={{ color: 'var(--fg)', fontSize: '0.8em', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{label}</div>
+      <div style={{ position: 'relative', justifySelf: 'start', width: overflow ? `${percent}%` : '100%', height: '.2778em', minHeight: 0, marginBottom: '.2222em', border: '1px solid var(--fg)', borderRadius: 2, overflow: 'visible', transition: 'width 0.5s ease' }}>
+        <div style={{ position: 'absolute', inset: 0, width: overflow ? '100%' : `${percent}%`, minWidth: percent > 0 ? '0.25em' : 0, background: 'var(--fg)', borderRadius: overflow ? 2 : '2px 0 0 2px', transition: 'width 0.5s ease' }} />
       </div>
     </div>
   )
@@ -1232,7 +1250,7 @@ function RadarChart({
   const size = 200
   const center = size / 2
   const radius = 70
-  const labelRadius = radius + 10
+  const labelRadius = radius
   const stepCount = 4
   const angleStep = (Math.PI * 2) / items.length
 
@@ -1274,7 +1292,7 @@ const ratio = score(item.value) /4
 
 
   return (
-<div id={id} className="relative mx-auto aspect-square w-40 "><svg
+<div id={id} className="relative aspect-square w-full"><svg
   viewBox={`0 0 ${size} ${size}`}
   className="w-full h-full"
 >        {[0,1, 2, 3, 4,].map((step) => {
@@ -1349,17 +1367,20 @@ const ratio = score(item.value) /4
         </g>
         {items.map((item, i) => {
   const angle = -Math.PI / 2 + i * angleStep
-  const x = center + Math.cos(angle) * labelRadius*1.1
-  const y = center + Math.sin(angle) * labelRadius*1.1
+  const horizontal = Math.cos(angle)
+  const vertical = Math.sin(angle)
+  const x = center + horizontal * labelRadius
+  const y = center + vertical * labelRadius + (vertical < -0.5 ? -3 : vertical > 0.5 ? 3 : 0)
+  const textAnchor = horizontal > 0.2 ? 'start' : horizontal < -0.2 ? 'end' : 'middle'
 
   return (/*ステータス文字 */
     <text
       key={`label-${item.label}`}
       x={x}
       y={y}
-      textAnchor="middle"
+      textAnchor={textAnchor}
       dominantBaseline="middle"
-      fontSize="11"
+      fontSize="6.05"
       fill="currentColor"
       opacity="5.8"
     >
@@ -2200,8 +2221,8 @@ function FrontGallery({
               <MaskIcon
                 src={SHOWMORE_UP}
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: 60,
+                  height: 60,
                   color: 'var(--fg)',
                 }}
               />
@@ -2232,8 +2253,8 @@ function FrontGallery({
               <MaskIcon
                 src={SHOWMORE_DOWN}
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: 60,
+                  height: 60,
                   color: 'var(--fg)',
                 }}
               />
@@ -2285,34 +2306,34 @@ function FrontStatusPanel({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(150px, 0.85fr) minmax(0, 1.15fr)',
-          gap: 16,
-          alignItems: 'center',
-          width: 'min(100%, 720px)',
+          gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)',
+          gap: 0,
+          alignItems: 'start',
+          width: '55%',
+          marginLeft: 0,
         }}
       >
-        <div className="rounded-[24px] bg-white/5 p-3">
+        <div className="bg-white/5" style={{ width: '100%', aspectRatio: '1 / 1', justifySelf: 'start', borderRadius: '50%' }}>
           <RadarChart items={radarItems} />
         </div>
-        <div className="grid gap-3">
-          {rightBars.map(([label, value]) => (
-            <StatBar key={label} label={label} value={value} />
-          ))}
+        <div className="grid" style={{ justifyItems: 'start', minWidth: 0, height: '100%', alignContent: 'start', gridTemplateRows: 'auto auto auto', gap: 6, marginLeft: '-1.2em' }}>
+          <div className="grid" style={{ width: '100%', alignContent: 'start', gap: 6 }}>
+            {rightBars.map(([label, value]) => (
+              <StatBar key={label} label={label} value={value} />
+            ))}
+          </div>
+          {powerRows.length ? (
+            <div className="grid gap-1" style={{ width: 'fit-content', justifySelf: 'end' }}>
+              {powerRows.map(([label, value]) => (
+                <PowerLine key={label} label={label} value={value} />
+              ))}
+            </div>
+          ) : null}
+          <div style={{ justifySelf: 'end' }}>
+            <ShowMoreToggle open={moreOpen} onToggle={onToggleMore} />
+          </div>
         </div>
       </div>
-
-      {powerRows.length ? (
-        <div className="grid gap-3" style={{ width: 'min(100%, 420px)' }}>
-          {powerRows.map(([label, value]) => (
-            <PowerLine key={label} label={label} value={value} />
-          ))}
-        </div>
-      ) : null}
-
-      <ShowMoreToggle
-        open={moreOpen}
-        onToggle={onToggleMore}
-      />
 
       {moreOpen ? (
         <div className="grid gap-4">
@@ -2324,8 +2345,8 @@ function FrontStatusPanel({
             <MaskIcon
               src={SHOWMORE_UP}
               style={{
-                width: 32,
-                height: 32,
+                width: 48,
+                height: 48,
                 color: 'var(--fg)',
               }}
             />
@@ -3243,6 +3264,8 @@ return (
             icon="◀"
             side="left"
             open={openPanels.status}
+            allowOverflow
+            toggleBehind
             onToggle={() => setOpenPanels((s) => ({ ...s, status: !s.status }))}
           >
             <FrontStatusPanel
@@ -3574,7 +3597,7 @@ return (
           {openPanels.backTimeline ? (
             <div className="grid gap-3">
               <ClickableDiv onClick={() => setOpenPanels((state) => ({ ...state, backTimeline: false }))} className="mx-auto flex items-center justify-center" ariaLabel="年表を閉じる">
-                <MaskIcon src={SHOWMORE_UP} style={{ width: 32, height: 32, color: 'var(--fg)' }} />
+                <MaskIcon src={SHOWMORE_UP} style={{ width: 48, height: 48, color: 'var(--fg)' }} />
               </ClickableDiv>
               {['before_birth','infancy','early_childhood','late_childhood','school_age','adolescence','youth','young_adult','mature_adult','middle_age','late_middle_age','elderly','advanced_age','excess','lacking','bad_point'].map((field) => (
                 <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant="blurrybox4" />

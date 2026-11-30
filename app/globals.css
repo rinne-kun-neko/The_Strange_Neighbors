@@ -670,6 +670,14 @@ button:active{
   gap:.2em;
   width:fit-content;
   max-width:100%;
+  font-size:58%;
+}
+.personality-lines .field-underline > :first-child{
+  font-size:1em;
+  white-space:nowrap;
+}
+.personality-lines .field-underline > :last-child{
+  font-size:1em;
 }
 .field-reverse{
   display:grid;
@@ -877,12 +885,12 @@ button:active{
 
 .profile-row {
   display: grid;
-  grid-template-columns: 3em 6em;
-  min-height: 1.65em;
+  grid-template-columns: 45.4545% 54.5455%;
+  min-height: 1.98em;
   border: 2px solid currentColor;
   overflow: hidden;
   border-radius: 0;
-  width: fit-content;
+  width: 40%;
   margin: 2px 0;
   font-size: 58%;
   line-height: 1.2;
@@ -899,17 +907,19 @@ button:active{
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
+  align-self: stretch;
+  padding-right: .35em;
 }
 
 .profile-row--auto-label{
-  grid-template-columns:max-content 6em;
+  grid-template-columns:45.4545% 54.5455%;
 }
 
 .profile-row__label::after {
   content: "";
   position: absolute;
   top: 0;
-  right: -.75em;
+  right: -.5em;
   z-index: 1;
   width: .5em;
   height: 100%;
@@ -1024,7 +1034,8 @@ button:active{
 }
 
 .top-carousel {
-  width: 100%;
+  width: calc(100% + 6%);
+  margin-left: -3%;
   margin-top: 100px;
   overflow: hidden;
 }
