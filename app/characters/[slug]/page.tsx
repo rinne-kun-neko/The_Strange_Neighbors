@@ -2,6 +2,7 @@
 import { notFound } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import CharacterPageClient from './CharacterPageClient'
+import { toAssetUrl } from '@/lib/assetPath'
 
 type Row = Record<string, unknown>
 
@@ -158,52 +159,23 @@ const galleryRows: GalleryRow[] = []
      ↓
      FALLBACK
   =========================== */
-  const standImage =
-    readWithIds0(data, ids0Row, 'stand_image') 
+const standImage = toAssetUrl(
+  readWithIds0(data, ids0Row, 'stand_image'),
+)
 
-  /* ===========================
-     シンボル
-     symbol_image
-     ↓
-     ids=0 の symbol_image
-     ↓
-     FALLBACK
-  =========================== */
-  const symbolImage =
-    readWithIds0(data, ids0Row, 'symbol_image') 
+const symbolImage = toAssetUrl(
+  readWithIds0(data, ids0Row, 'symbol_image'),
+)
 
-  /* ===========================
-     死に絵
-  =========================== */
- const deathImage =
+const deathImage = toAssetUrl(
   readWithIds0(data, ids0Row, 'death_image') ||
   read(data, 'stand_image') ||
-  read(ids0Row, 'stand_image')
+  read(ids0Row, 'stand_image'),
+)
 
-  /* ===========================
-     種族画像など
-  =========================== */
-  const raceImage =
-    readWithIds0(data, ids0Row, 'race_image')
-
-  /* ===========================
-     ギャラリー
-    / （変更なし）
-  =/========================== */
- /*8/8/16 const galleryPoolRaw = collectGalleryPool(data)
-
-  const galleryPool =
-    galleryPoolRaw.length
-      ? galleryPoolRaw
-      : [standImage]
-
-  const galleryClosed =
-    pickRandom(
-      galleryPool,
-      Math.min(8, galleryPool.length),
-    )
-
-  const galleryOpen = galleryPool*/
+const raceImage = toAssetUrl(
+  readWithIds0(data, ids0Row, 'race_image'),
+)
 
   /* ===========================
      関連キャラ

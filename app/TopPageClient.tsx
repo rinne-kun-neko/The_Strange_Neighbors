@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { toAssetUrl } from '../lib/assetPath'
 import { useEffect, useRef, useState } from 'react'
+
 
 type CharacterRow = {
   ids?: number | string | null
@@ -19,7 +21,8 @@ function isPlaceholder(row: CharacterRow) {
 }
 
 function characterImage(row: CharacterRow, fallbackSymbol: string) {
-  return row.window_image || row.symbol_image || fallbackSymbol
+  const image = row.window_image || row.symbol_image || fallbackSymbol
+  return toAssetUrl(image)
 }
 
 function pickShowcase(characters: CharacterRow[]) {
@@ -48,15 +51,23 @@ function CharacterMark({
   if (!src) return <span className="character-mark__empty" />
 
   return (
-    <span
-      className="character-mark"
-      style={{
-        backgroundColor: color,
-        WebkitMaskImage: `url(${src})`,
-        maskImage: `url(${src})`,
-      }}
-    />
-  )
+  <span
+    className="character-mark"
+    style={{
+      display: 'inline-block',
+      flexShrink: 0,
+      backgroundColor: color || 'currentColor',
+      WebkitMaskImage: `url("${src}")`,
+      maskImage: `url("${src}")`,
+      WebkitMaskRepeat: 'no-repeat',
+      maskRepeat: 'no-repeat',
+      WebkitMaskPosition: 'center',
+      maskPosition: 'center',
+      WebkitMaskSize: 'contain',
+      maskSize: 'contain',
+    }}
+  />
+)
 }
 
 function PageUp() {
@@ -80,10 +91,19 @@ function PageUp() {
     >
       <span
         className="page-up__icon"
-        style={{
-          WebkitMaskImage: `url(${PAGE_UP})`,
-          maskImage: `url(${PAGE_UP})`,
-        }}
+       style={{
+  display: 'inline-block',
+  flexShrink: 0,
+  backgroundColor: 'currentColor',
+  WebkitMaskImage: `url("${PAGE_UP}")`,
+  maskImage: `url("${PAGE_UP}")`,
+  WebkitMaskRepeat: 'no-repeat',
+  maskRepeat: 'no-repeat',
+  WebkitMaskPosition: 'center',
+  maskPosition: 'center',
+  WebkitMaskSize: 'contain',
+  maskSize: 'contain',
+}}
       />
     </button>
   )

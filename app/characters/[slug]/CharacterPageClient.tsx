@@ -16,6 +16,8 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
+import { toAssetUrl } from '@/lib/assetPath'
+
 // Supabaseから取得した1行分のデータ
 type Row = Record<string, unknown>
 
@@ -218,14 +220,13 @@ function buildOriginHref(origin: string) {// 親の値探し
 
 function MaskIcon({
   id,
-  src, // マスクとして使う画像(SVGなど)のURL
-  className = '', // 追加のCSSクラス
-  style, // 呼び出し元から渡されるスタイル
-  ariaLabel, // スクリーンリーダー向けラベル
-}: { 
+  src,
+  className = '',
+  style,
+  ariaLabel,
+}: {
   src: string
   id?: string
-  class?: string
   className?: string
   style?: CSSProperties
   ariaLabel?: string
@@ -233,32 +234,21 @@ function MaskIcon({
   return (
     <span
       id={id}
-      // ariaLabelがない場合は支援技術から隠す
       aria-hidden={!ariaLabel}
-      // スクリーンリーダー用の名称
       aria-label={ariaLabel}
       className={className}
-      style={{  
-        // width / height を効かせるため
+      style={{
         display: 'inline-block',
-        // アイコンの色。currentColor = CSSのcolor値
+        flexShrink: 0,
         backgroundColor: 'currentColor',
-        // src画像をマスクとして使用
-        WebkitMaskImage: `url(${src})`,
-        maskImage: `url(${src})`,
-        // アイコンを繰り返さない
+        WebkitMaskImage: `url("${src}")`,
+        maskImage: `url("${src}")`,
         WebkitMaskRepeat: 'no-repeat',
         maskRepeat: 'no-repeat',
-
-        // 中央配置
         WebkitMaskPosition: 'center',
         maskPosition: 'center',
-
-        // アスペクト比を維持して収める
         WebkitMaskSize: 'contain',
         maskSize: 'contain',
-
-        // 呼び出し元のスタイルで上書き可能
         ...style,
       }}
     />
@@ -1562,7 +1552,15 @@ function SpeechBubble({
 
 function assetSource(source: string) {
   if (!source) return ''
-  return source.startsWith('/') || /^https?:\/\//.test(source) ? source : `/${source}`
+
+  const path = source.replaceAll('\\', '/')
+
+  const input =
+    /^https?:\/\//i.test(path) || path.startsWith('/')
+      ? path
+      : `/${path}`
+
+  return toAssetUrl(input)
 }
 
 function NowLoadingScreen({ image, progress }: { image: string; progress: number }) {
@@ -1769,9 +1767,7 @@ function DialogueFrame({
 }
 
 function gallerySource(item: GalleryRow) {
-  const source = (item.urls || item.url || '').replaceAll('\\', '/')
-  if (!source) return ''
-  return source.startsWith('/') || /^https?:\/\//.test(source) ? source : `/${source}`
+  return assetSource(item.urls || item.url || '')
 }
 
 function hashText(value: string) {
@@ -2114,7 +2110,7 @@ function MasonryGallery({
       }}
     >
       {items.map((item,index) => {
-        const key=`${item.url||item.urls||index}`
+        const key = `${item.url || item.urls || 'item'}-${index}`
         return (
           <MasonryGalleryTile key={`masonry-${key}`} item={item} onSelect={onSelect} />
         )
@@ -2186,7 +2182,7 @@ function FrontGallery({
               >
                 {preview.map((item, index) => (
                   <GalleryTile
-                    key={`preview-${item.url || item.urls || index}`}
+                    key={`preview-${item.url || item.urls || 'item'}-${index}`}
                     item={item}
                     onClick={() => onSelect(item)}
                     crop
@@ -2419,104 +2415,10 @@ export default function CharacterPageClient({
   const [loadProgress, setLoadProgress] = useState(0)
   const [openPanels, setOpenPanels] = useState(INITIAL_OPEN_PANELS)
 
-// 関連キャラ5枠をDBから作成
-const relatedCards = useMemo(() => {
-  const slots = ['01', '02', '03', '04', '05'] as const
+// サーバー側で抽選された関連キャラを使用
+const relatedCards = relationCards
+const displayCards = relatedCards
 
-  const baseCards = slots.map((slot) => {
-    const label = read(character, `related_h_${slot}`)
-    const hoverLabel = read(character, `related_y_${slot}`)
-    const color = read(character, `related_color_${slot}`)
-    const id = read(character, `related_id_${slot}`)
-
-    return {
-      label,
-      hoverLabel,
-      color,
-      href: id ? `/${id}` : '',
-    }
-  })
-
-  const validCards = baseCards.filter(
-    (card) => card.label || card.hoverLabel || card.href,
-  )
-
-  if (!validCards.length) return []
-
-  const fallbackSource = validCards[0]
-
-  return baseCards.map((card) => {
-    if (card.label || card.hoverLabel || card.href) {
-      return card
-    }
-
-    return {
-      label: '???',
-      hoverLabel: '???',
-      color: fallbackSource.color,
-      href: fallbackSource.href,
-    }
-  })
-}, [character])
-
-/// 関連キャラ01～15をDBから取得し、そこからランダムに5枠作成
-const displayCards = useMemo(() => {
-  const slots = Array.from(
-    { length: 15 },
-    (_, index) => String(index + 1).padStart(2, '0'),
-  )
-
-  const allCards: RelatedCard[] = slots
-    .map((slot) => {
-      const label = read(character, `related_h_${slot}`)
-      const hoverLabel = read(character, `related_y_${slot}`)
-      const color = read(character, `related_color_${slot}`)
-      const href = read(character, `related_id_${slot}`)
-
-      if (!label && !hoverLabel && !href) return null
-
-      return {
-        label: label || '???',
-        hoverLabel: hoverLabel || undefined,
-        color: color || undefined,
-        href: href ? `/${href}` : undefined,
-      } as RelatedCard
-    })
-    .filter((card): card is RelatedCard => card !== null)
-
-  if (!allCards.length) return []
-
-  // まず実在するキャラをランダムに選ぶ
-  const candidates = [...allCards]
-  const visibleCards: RelatedCard[] = []
-
-  while (visibleCards.length < Math.min(5, allCards.length)) {
-    const picked = randomPick(candidates)
-    visibleCards.push(picked)
-
-    const index = candidates.indexOf(picked)
-    candidates.splice(index, 1)
-  }
-
-  // 5人に足りない場合は、既に選んだキャラをコピーして補充
-  // ??? は表示しない
-  while (visibleCards.length < 5) {
-    const source = randomPick(allCards)
-
-    visibleCards.push({
-      label: source.label,
-      hoverLabel: source.hoverLabel,
-      color: source.color,
-      href: source.href,
-    })
-  }
-
-  visibleCards.sort(
-    (a, b) => hashText(`${a.label}|${a.href || ''}`) - hashText(`${b.label}|${b.href || ''}`),
-  )
-
-  return visibleCards
-}, [character])
 const timerRef = useRef<number | null>(null)
 
   // 表/裏/プライベートで背景色を切り替える
@@ -2572,21 +2474,34 @@ const timerRef = useRef<number | null>(null)
   const sex = read(character, 'sex')
 
 
-  const frontStandImage =
-    standImage ||
-    read(character, 'stand_image') ||
-    read(ids0Row, 'stand_image')
-  const frontSymbolImage =
-    symbolImage ||
-    read(character, 'symbol_image') ||
-    read(ids0Row, 'symbol_image')
-  const frontRaceImage =
-    raceImage ||
-    read(character, 'race_image') ||
-    read(ids0Row, 'race_image')
-  const directDeathImage = read(character, 'death_image')
-  const nowLoadingImage =
-    read(character, 'nowloading_image') || frontSymbolImage || read(ids0Row, 'symbol_image')
+
+const frontStandImage = toAssetUrl(
+  standImage ||
+  read(character, 'stand_image') ||
+  read(ids0Row, 'stand_image')
+)
+
+const frontSymbolImage = toAssetUrl(
+  symbolImage ||
+  read(character, 'symbol_image') ||
+  read(ids0Row, 'symbol_image')
+)
+
+const frontRaceImage = toAssetUrl(
+  raceImage ||
+  read(character, 'race_image') ||
+  read(ids0Row, 'race_image')
+)
+
+const directDeathImage = toAssetUrl(
+  read(character, 'death_image')
+)
+
+const nowLoadingImage = toAssetUrl(
+  read(character, 'nowloading_image') ||
+  frontSymbolImage ||
+  read(ids0Row, 'symbol_image')
+)
 
   const backPortrait = useMemo(() => {
     if (directDeathImage) return { src: directDeathImage, reversed: false }

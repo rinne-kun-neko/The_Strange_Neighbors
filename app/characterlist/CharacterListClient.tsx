@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { toAssetUrl } from '../../lib/assetPath'
 
 type CharacterRow = {
   ids?: number | string | null
@@ -33,7 +34,7 @@ export default function CharacterListClient({
       </header>
       <section className="character-list-grid" aria-label="キャラクター一覧">
         {visibleCharacters.map((character) => {
-          const src = character.symbol_image || fallbackSymbol
+         const src = toAssetUrl(character.symbol_image || fallbackSymbol)
           return (
             <Link
               key={character.suggested_alias}
@@ -42,16 +43,24 @@ export default function CharacterListClient({
               aria-label={character.suggested_alias ?? 'キャラクター詳細'}
             >
               <span className="character-list-grid__image">
-                {src ? (
-                  <span
-                    className="character-mark"
-                    style={{
-                      backgroundColor: character.color || '#ffffff',
-                      WebkitMaskImage: `url(${src})`,
-                      maskImage: `url(${src})`,
-                    }}
-                  />
-                ) : null}
+            {src ? (
+  <span
+    className="character-mark"
+    style={{
+      display: 'inline-block',
+      flexShrink: 0,
+      backgroundColor: character.color || 'currentColor',
+      WebkitMaskImage: `url("${src}")`,
+      maskImage: `url("${src}")`,
+      WebkitMaskRepeat: 'no-repeat',
+      maskRepeat: 'no-repeat',
+      WebkitMaskPosition: 'center',
+      maskPosition: 'center',
+      WebkitMaskSize: 'contain',
+      maskSize: 'contain',
+    }}
+  />
+) : null}
               </span>
             </Link>
           )
