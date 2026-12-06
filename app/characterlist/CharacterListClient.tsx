@@ -38,8 +38,7 @@ export default function CharacterListClient({
           return (
             <Link
               key={character.suggested_alias}
-              href={`/${character.suggested_alias}`}
-              className="character-list-grid__item"
+href={`/characters/${character.suggested_alias}?loadingColor=${encodeURIComponent(character.color || '#ffffff')}&loadingImage=${encodeURIComponent(src)}`}              className="character-list-grid__item"
               aria-label={character.suggested_alias ?? 'キャラクター詳細'}
             >
               <span className="character-list-grid__image">

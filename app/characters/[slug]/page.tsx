@@ -163,6 +163,10 @@ const standImage = toAssetUrl(
   readWithIds0(data, ids0Row, 'stand_image'),
 )
 
+const standColorImage = toAssetUrl(
+  readWithIds0(data, ids0Row, 'stand_color_image'),
+)
+
 const symbolImage = toAssetUrl(
   readWithIds0(data, ids0Row, 'symbol_image'),
 )
@@ -205,13 +209,15 @@ const relationCards: RelatedCard[] = fillRelatedCards(
 )
 
   return (
-    <CharacterPageClient
-      character={data}
+<CharacterPageClient
+  key={slug}
+  character={data}
       ids0Row={ids0Row}
       color={color}
       colorV={colorV}
       colorH={colorH}
       standImage={standImage}
+      standColorImage={standColorImage}
       symbolImage={symbolImage}
       deathImage={deathImage}
       raceImage={raceImage}

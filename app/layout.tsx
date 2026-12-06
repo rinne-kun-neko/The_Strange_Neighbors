@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
 
+<html lang="ja" data-scroll-behavior="smooth"></html>
+
 const zen = Zen_Maru_Gothic({
   weight: ["400", "500", "700"],
   subsets: ["latin"],

@@ -1170,8 +1170,8 @@ button:active{
 }
 
 .character-list-page {
-  --top-blue: #032e57;
-  --top-pink: #350414;
+  --top-blue: #2D557E;
+  --top-pink: #2D557E;
   min-height: 100svh;
   padding: 96px 3% calc(20vw + 36px);
   background: linear-gradient(to bottom, var(--top-blue), var(--top-pink));

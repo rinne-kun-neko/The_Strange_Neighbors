@@ -4,6 +4,7 @@
 
 // Next.jsのページ遷移用コンポーネント
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 
 // Reactフックと型定義
 import {
@@ -15,7 +16,6 @@ import {
   type ReactNode, // JSX要素の型
 } from 'react'
 import { createPortal } from 'react-dom'
-
 import { toAssetUrl } from '@/lib/assetPath'
 
 // Supabaseから取得した1行分のデータ
@@ -62,7 +62,7 @@ const DIALOGUE_GROUPS: ReadonlyArray<{
   key: DialogueTab
   label: string
   fields: readonly string[]
-}> = [
+ }> = [
   {
     key: 'daily',
     label: '日常',
@@ -317,93 +317,122 @@ function SectionToggle({
         color: 'var(--fg)',
       }}
     >
-      <div
-        className={[
-          'flex items-center gap-2 py-0',
-          side === 'left' ? 'justify-start' : 'justify-end',
-        ].join(' ')}
-        style={{
-          color: 'var(--fg)',
-          width: 'fit-content',
-          position: toggleBehind ? 'absolute' : 'relative',
-          top: 0,
-          left: 0,
-          zIndex: toggleBehind ? 0 : 1,
-        }}
-      >
-        {side === 'left' ? (
-          <>
-           <ClickableDiv
-  onClick={onToggle}
-  ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-  style={{ width: '1.15em', height: '1.15em', display: 'grid', placeItems: 'center', background: 'transparent', border: 0 }}
->
-<span
-  aria-hidden="true"
-  style={{
-    display: 'block',
-    width: '1.15em',
-    height: '1.15em',
-    backgroundColor: 'var(--fg)',
-    WebkitMaskImage: "url('/triangle.png')",
-    maskImage: "url('/triangle.png')",
-    WebkitMaskRepeat: 'no-repeat',
-    maskRepeat: 'no-repeat',
-    WebkitMaskPosition: 'center',
-    maskPosition: 'center',
-    WebkitMaskSize: 'contain',
-    maskSize: 'contain',
-    transition: 'transform 300ms ease',
-    transform: open
-  ? 'translateX(0) scaleX(-1)'
-  : 'translateX(-0.2em)',
-  }}
-/>
-</ClickableDiv>
-            {label ? (
-              <span className="tracking-[0.08em]">
-                {label}
-              </span>
-            ) : null}
-          </>
-        ) : (
-          <>
-            {label ? (
-              <span className="tracking-[0.08em]">
-                {label}
-              </span>
-            ) : null}
 
-            <ClickableDiv
-  onClick={onToggle}
-  ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-  style={{ width: '1.15em', height: '1.15em', display: 'grid', placeItems: 'center', background: 'transparent', border: 0 }}
->
-<span
-  aria-hidden="true"
+<div
   style={{
-    display: 'block',
-    width: '1.15em',
-    height: '1.15em',
-    backgroundColor: 'var(--fg)',
-    WebkitMaskImage: "url('/triangle.png')",
-    maskImage: "url('/triangle.png')",
-    WebkitMaskRepeat: 'no-repeat',
-    maskRepeat: 'no-repeat',
-    WebkitMaskPosition: 'center',
-    maskPosition: 'center',
-    WebkitMaskSize: 'contain',
-    maskSize: 'contain',
-    transition: 'transform 300ms ease',
-transform: open
-  ? 'translateX(0)'
-  : 'translateX(0.2em) scaleX(-1)',
+    position: 'relative',
+    width: '100%',
+    height: '1.5em',
+    flexShrink: 0,
+    zIndex: 9999,
   }}
-/>
-</ClickableDiv>
-          </>
-        )}
-      </div>
+>
+  <div
+    className={[
+      'flex items-center gap-2 py-0',
+      side === 'left' ? 'justify-start' : 'justify-end',
+    ].join(' ')}
+    style={{
+      color: 'var(--fg)',
+      width: 'fit-content',
+      position: 'absolute',
+      top: 0,
+      left: side === 'left' ? 0 : 'auto',
+      right: side === 'right' ? 0 : 'auto',
+      zIndex: 9999,
+    }}
+  >
+    {side === 'left' ? (
+      <>
+        <ClickableDiv
+          onClick={onToggle}
+          ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
+          style={{
+            width: '1.15em',
+            height: '1.15em',
+            display: 'grid',
+            placeItems: 'center',
+            background: 'transparent',
+            border: 0,
+            position: 'relative',
+            zIndex: 10000,
+            cursor: 'pointer',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              display: 'block',
+              width: '1.15em',
+              height: '1.15em',
+              backgroundColor: 'var(--fg)',
+              WebkitMaskImage: "url('/triangle.png')",
+              maskImage: "url('/triangle.png')",
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain',
+              transition: 'transform 300ms ease',
+              transform: open
+                ? 'translateX(0) scaleX(-1)'
+                : 'translateX(-0.2em)',
+            }}
+          />
+        </ClickableDiv>
+
+        {label ? (
+          <span className="tracking-[0.08em]">{label}</span>
+        ) : null}
+      </>
+    ) : (
+      <>
+        {label ? (
+          <span className="tracking-[0.08em]">{label}</span>
+        ) : null}
+
+        <ClickableDiv
+          onClick={onToggle}
+          ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
+          style={{
+            width: '1.15em',
+            height: '1.15em',
+            display: 'grid',
+            placeItems: 'center',
+            background: 'transparent',
+            border: 0,
+            position: 'relative',
+            zIndex: 10000,
+            cursor: 'pointer',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              display: 'block',
+              width: '1.15em',
+              height: '1.15em',
+              backgroundColor: 'var(--fg)',
+              WebkitMaskImage: "url('/triangle.png')",
+              maskImage: "url('/triangle.png')",
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain',
+              transition: 'transform 300ms ease',
+              transform: open
+                ? 'translateX(0)'
+                : 'translateX(0.2em) scaleX(-1)',
+            }}
+          />
+        </ClickableDiv>
+      </>
+    )}
+  </div>
+</div>
 
       <div
         className="grid overflow-hidden"
@@ -417,6 +446,7 @@ transform: open
           overflow: open && allowOverflow ? 'visible' : 'hidden',
         }}
       >
+        
         <div
           className="min-h-0"
           style={{ overflow: open && allowOverflow ? 'visible' : 'hidden' }}
@@ -424,8 +454,10 @@ transform: open
           <div className="grid gap-2">
             {children}
           </div>
+          
         </div>
       </div>
+         {!open && <div style={{ height: '8vh' }} />}
     </section>
   )
 }
@@ -1170,58 +1202,6 @@ function StatBar({
     </div>
   )
 }
-function StatBar2({  //table 表示
-    
-  label,
-  value,
-}: {
-  label: string
-  value?: string | number | null
-}) {
-  if (
-    value == null ||  value === '' ||  value === '-' ||  value === 'ー' || value === 'NULL'
-  ) {
-    return null
-  }
-
-  const n = Number(value) //  ステータスバー　値　0～100％？
-  if (!Number.isFinite(n)) return null
-  //コミュ力 OR 外見 の時は最大18％
-  const isSmall = label === 'コミュ力' ||  label === '外見'
-  const baseMax = isSmall ? 18 : 100
-  const percent = (n / baseMax) * 100
-  const overflow = !isSmall && n > 100
-  return (
-    <tr className="statusbar" style={{  }} >
-      <th className="title" style={{textAlign:'left' }}  >
-        {label}
-      </th>
-      <td  style={{ verticalAlign:'bottom', paddingBottom:'4px'}} >
-        
-       {/* 外枠 */}
-      <div  style={{ width: 'CALC( 100% - 4em)',  //全幅から項目名分減らす
-          minWidth: 0,// grid が優先  かわんない
-          height: '4px',//たかさ
-          border: '1px solid color-mix(in srgb, currentColor 30%, transparent)',
-          borderRadius: 8,//角丸
-          overflow: 'hidden',//枠内に収める
-            position: 'relative', 
-        }}>
-
-        {/* 中身 */}
-        <div
-          style={{  width: `${percent}%`,  height: '4px ',
-            background: 'color-mix(in srgb, currentColor 100%, transparent)',
-            borderRadius: overflow ? 8 : '8px 0 0 8px',
-            transition: 'width 0.5s ease',
-            
-          }}
-        />
-        </div>
-      </td>
-    </tr>
-  )
-}
 
 function RadarChart({
   id,
@@ -1563,36 +1543,6 @@ function assetSource(source: string) {
   return toAssetUrl(input)
 }
 
-function NowLoadingScreen({ image, progress }: { image: string; progress: number }) {
-  const percent = Math.max(8, Math.min(100, Math.round(progress * 100)))
-
-  return (
-    <div
-      aria-live="polite"
-      aria-label="読み込み中"
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1600, display: 'grid', alignItems: 'end',
-        padding: '0 10px 32px', background: 'var(--bg)', color: 'var(--fg)',
-      }}
-    >
-      <div style={{ position: 'relative', width: '100%', height: '42px', borderBottom: '4px solid var(--fg)' }}>
-        <div style={{ width: `${percent}%`, height: '100%', background: 'var(--fg)', transition: 'width 220ms ease-out' }} />
-        {image ? (
-          <img
-            src={image}
-            alt=""
-            style={{
-              position: 'absolute', right: `calc(${100 - percent}% - 1px)`, bottom: 0,
-              width: '56px', height: '56px', objectFit: 'contain', objectPosition: 'bottom right',
-            }}
-          />
-        ) : null}
-      </div>
-      <span style={{ marginTop: '8px', fontSize: '12px', letterSpacing: '.12em' }}>now loading</span>
-    </div>
-  )
-}
-
 function DialogueFrame({
   activeTab,
   onTabChange,
@@ -1778,14 +1728,28 @@ function hashText(value: string) {
   return hash
 }
 
+function galleryCharacterIcons(item: GalleryRow | null) {
+  if (!item) return []
+  return Array.from({ length: 76 }, (_, index) => {
+    const value = item[`ensemble${index + 1}`]
+    return typeof value === 'string' ? assetSource(value) : ''
+  }).filter(Boolean)
+}
+
 function GalleryLightbox({
   src,
   onClose,
   backdropColor,
+  arrowColor,
+  characterIcons,
+  onNavigate,
 }: {
   src: string
   onClose: () => void
   backdropColor: string
+  arrowColor: string
+  characterIcons: string[]
+  onNavigate: (direction: -1 | 1) => void
 }) {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -1816,6 +1780,12 @@ function GalleryLightbox({
       }
     }
   }, [])
+
+  useEffect(() => {
+  setScale(1)
+  setOffset({ x: 0, y: 0 })
+  setTransformOrigin('50% 50%')
+}, [src])
 
   const closeWithTransition = () => {
     if (closeTimerRef.current) return
@@ -1933,6 +1903,27 @@ function GalleryLightbox({
       setPinching(false)
     }
 
+    const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const start = tapStartRef.current
+
+  pointersRef.current.delete(event.pointerId)
+
+  if (pointersRef.current.size < 2) {
+    pinchStartRef.current = null
+    setPinching(false)
+  }
+
+  if (start && pointersRef.current.size === 0 && scale <= 1) {
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (Math.abs(dx) >= 55 && Math.abs(dy) <= 90) {
+      onNavigate(dx < 0 ? 1 : -1)
+    }
+  }
+
+  tapStartRef.current = null
+}
+
     if (start && pointersRef.current.size === 0) {
       const distance = Math.hypot(
         event.clientX - start.x,
@@ -1951,33 +1942,44 @@ function GalleryLightbox({
 
   if (!mounted) return null
 
-  return createPortal(
+return createPortal(
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-label="拡大画像"
+    style={{
+      position: 'fixed',
+      inset: 0,
+      zIndex: 2000,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '1em',
+      boxSizing: 'border-box',
+      background: `color-mix(in srgb, ${backdropColor} 82%, transparent)`,
+      overflow: 'hidden',
+      touchAction: 'none',
+      cursor: scale > 1 ? 'grab' : 'zoom-out',
+      opacity: visible ? 1 : 0,
+      transition: 'opacity 180ms ease-out',
+    }}
+    onClick={closeWithTransition}
+    onWheel={handleWheel}
+    onPointerDown={handlePointerDown}
+    onPointerMove={handlePointerMove}
+    onPointerUp={handlePointerUp}
+    onPointerCancel={handlePointerUp}
+  >
+    {/* 拡大画像 */}
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="拡大画像"
+      onClick={(event) => event.stopPropagation()}
       style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 2000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1em',
-        boxSizing: 'border-box',
-        background: `color-mix(in srgb, ${backdropColor} 82%, transparent)`,
-        overflow: 'hidden',
-        touchAction: 'none',
-        cursor: scale > 1 ? 'grab' : 'zoom-out',
-        opacity: visible ? 1 : 0,
-        transition: 'opacity 180ms ease-out',
+        position: 'relative',
+        display: 'grid',
+        placeItems: 'center',
+        maxWidth: '100%',
+        maxHeight: '100%',
       }}
-      onClick={closeWithTransition}
-      onWheel={handleWheel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
     >
       <img
         src={src}
@@ -2003,9 +2005,107 @@ function GalleryLightbox({
           pointerEvents: 'none',
         }}
       />
-    </div>,
-    document.body,
-  )
+    </div>
+
+    {/* キャラクターアイコン */}
+    {characterIcons.length > 0 ? (
+      <div
+        onClick={(event) => event.stopPropagation()}
+        aria-label="この画像に写っているキャラクター"
+        style={{
+          position: 'absolute',
+          right: 14,
+          bottom: 14,
+          zIndex: 3,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+          gap: 4,
+          maxWidth: 'min(70vw, 360px)',
+          pointerEvents: 'auto',
+        }}
+      >
+        {characterIcons.map((iconSrc, index) => (
+          <img
+            key={`${iconSrc}-${index}`}
+            src={iconSrc}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            style={{
+              width: 38,
+              height: 38,
+              objectFit: 'cover',
+              borderRadius: '50%',
+              border: '2px solid var(--fg)',
+              background: 'var(--bg)',
+            }}
+          />
+        ))}
+      </div>
+    ) : null}
+
+    {/* 左矢印 */}
+    <button
+      type="button"
+      aria-label="前の画像"
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onNavigate(-1)
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+     style={{
+  position: 'absolute',
+  left: 5,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  zIndex: 10,
+}}
+    >
+      <MaskIcon
+        src="/triangle.png"
+        style={{
+  display: 'block',
+  width: 36,
+  height: 36,
+backgroundColor: arrowColor,
+  transform: 'scaleX(-1)',
+}}
+      />
+    </button>
+
+    {/* 右矢印 */}
+    <button
+      type="button"
+      aria-label="次の画像"
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onNavigate(1)
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+    style={{
+  position: 'absolute',
+  right: 5,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  zIndex: 10,
+}}
+    >
+  <MaskIcon
+        src="/triangle.png"
+        style={{
+  display: 'block',
+  width: 36,
+  height: 36,
+backgroundColor: arrowColor,
+}}
+      />
+    </button>
+  </div>,
+  document.body,
+)
 }
 
 function GalleryTile({
@@ -2053,43 +2153,150 @@ function GalleryTile({
   )
 }
 
-function MasonryGalleryTile({
-  item,
+function MasonryGalleryGroup({
+  type,
+  items,
   onSelect,
 }: {
-  item: GalleryRow
+  type: string
+  items: GalleryRow[]
   onSelect: (item: GalleryRow) => void
 }) {
-  const [wide, setWide] = useState(false)
-  const src = gallerySource(item)
-  if (!src) return null
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [containerWidth, setContainerWidth] = useState(0)
+  const [ratios, setRatios] = useState<Record<string, number>>({})
 
-  return (
-    <ClickableDiv
-      onClick={() => onSelect(item)}
-      ariaLabel="画像を拡大表示"
-      style={{
-        gridColumn: wide ? 'span 2' : 'span 1',
-        width: '100%',
-        border: '1px solid var(--fg)',
-        borderRadius: 12,
-        overflow: 'hidden',
-        background: 'color-mix(in srgb, var(--bg) 25%, transparent)',
-      }}
-    >
-      <img
-        src={src}
-        alt=""
-        onLoad={(event) => {
-          const image = event.currentTarget
-          setWide(image.naturalWidth / image.naturalHeight >= 1.5)
-        }}
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
-    </ClickableDiv>
-  )
-}
+  const gap = 5
+  const columnWidth = (containerWidth - gap * 2) / 3
 
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) return
+
+    const observer = new ResizeObserver(() => {
+      setContainerWidth(element.clientWidth)
+    })
+
+    observer.observe(element)
+    setContainerWidth(element.clientWidth)
+
+    return () => observer.disconnect()
+  }, [])
+
+  const heights = [0, 0, 0]
+
+  const placements: {
+    item: GalleryRow
+    key: string
+    left: number
+    top: number
+    width: number
+  }[] = []
+
+  items.forEach((item, index) => {
+    const src = gallerySource(item)
+    if (!src) return
+
+    const key = `${item.url || item.urls || 'item'}-${index}`
+    const ratio = ratios[key] || 1
+    const isWide = ratio >= 2
+
+    if (isWide) {
+      const start =
+        Math.max(heights[0], heights[1]) <=
+        Math.max(heights[1], heights[2])
+          ? 0
+          : 1
+
+      const top = Math.max(heights[start], heights[start + 1])
+      const width = columnWidth * 2 + gap
+      const height = ratio > 0 ? width / ratio : width
+
+      placements.push({
+        item,
+        key,
+        left: start * (columnWidth + gap),
+        top,
+        width,
+      })
+
+      heights[start] = top + height + gap
+      heights[start + 1] = top + height + gap
+    } else {
+      const column = heights.indexOf(Math.min(...heights))
+      const top = heights[column]
+      const height = columnWidth / ratio
+
+      placements.push({
+        item,
+        key,
+        left: column * (columnWidth + gap),
+        top,
+        width: columnWidth,
+      })
+
+      heights[column] = top + height + gap
+    }
+  })
+
+return (
+  <div
+    ref={containerRef}
+    style={{
+      position: 'relative',
+      width: '100%',
+      minWidth: 0,
+      height: containerWidth > 0 ? Math.max(...heights) : 0,
+    }}
+  >
+    {containerWidth > 0 &&
+      placements.map(({ item, key, left, top, width }) => {
+        const src = gallerySource(item)
+        if (!src) return null
+
+        return (
+          <ClickableDiv
+            key={key}
+            onClick={() => onSelect(item)}
+            ariaLabel="画像を拡大表示"
+            style={{
+              border: '1px solid var(--fg)',
+              position: 'absolute',
+              left,
+              top,
+              width,
+              borderRadius: 12,
+              overflow: 'hidden',
+              background: 'color-mix(in srgb, var(--bg) 25%, transparent)',
+              boxSizing: 'border-box',
+              margin: 0,
+              padding: 0,
+            }}
+          >
+            <img
+              src={src}
+              alt=""
+              onLoad={(event) => {
+                const image = event.currentTarget
+                const ratio =
+                  image.naturalWidth / image.naturalHeight
+
+                setRatios((previous) => {
+                  if (previous[key] === ratio) return previous
+                  return { ...previous, [key]: ratio }
+                })
+              }}
+              style={{
+                display: 'block',
+                width: '100%',
+                height: 'auto',
+              }}
+            />
+          </ClickableDiv>
+        )
+      })}
+  </div>
+)}
 function MasonryGallery({
   items,
   onSelect,
@@ -2098,21 +2305,33 @@ function MasonryGallery({
   onSelect: (item: GalleryRow) => void
 }) {
   if (!items.length) return null
+
+  const types = ['1', '2', '0']
+
   return (
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-        gridAutoFlow: 'dense',
-        gap: 12,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 5,
         width: '100%',
         minWidth: 0,
       }}
     >
-      {items.map((item,index) => {
-        const key = `${item.url || item.urls || 'item'}-${index}`
+      {types.map((type) => {
+        const groupItems = items.filter(
+          (item) => String(item.type) === type
+        )
+
+        if (!groupItems.length) return null
+
         return (
-          <MasonryGalleryTile key={`masonry-${key}`} item={item} onSelect={onSelect} />
+          <MasonryGalleryGroup
+            key={type}
+            type={type}
+            items={groupItems}
+            onSelect={onSelect}
+          />
         )
       })}
     </div>
@@ -2381,6 +2600,7 @@ export default function CharacterPageClient({
   colorV,
   colorH,
   standImage,
+  standColorImage,
   symbolImage,
   deathImage,
   raceImage,
@@ -2394,6 +2614,7 @@ export default function CharacterPageClient({
   colorV: string
   colorH: string
   standImage: string
+  standColorImage: string
   symbolImage: string
   deathImage: string
   raceImage: string
@@ -2411,9 +2632,10 @@ export default function CharacterPageClient({
   const [speech, setSpeech] = useState<Speech | null>(null)
   const [selectedGallery, setSelectedGallery] = useState<GalleryRow | null>(null)
   const [nameSwapped, setNameSwapped] = useState(false)
-  const [pageReady, setPageReady] = useState(false)
-  const [loadProgress, setLoadProgress] = useState(0)
   const [openPanels, setOpenPanels] = useState(INITIAL_OPEN_PANELS)
+const [imagesReady, setImagesReady] = useState(false);
+const loadingBg = '#2D557E'
+const loadingFg = 'var(--fg)'
 
 // サーバー側で抽選された関連キャラを使用
 const relatedCards = relationCards
@@ -2495,12 +2717,6 @@ const frontRaceImage = toAssetUrl(
 
 const directDeathImage = toAssetUrl(
   read(character, 'death_image')
-)
-
-const nowLoadingImage = toAssetUrl(
-  read(character, 'nowloading_image') ||
-  frontSymbolImage ||
-  read(ids0Row, 'symbol_image')
 )
 
   const backPortrait = useMemo(() => {
@@ -2819,64 +3035,19 @@ const safeGallery = useMemo(() => gallery ?? [], [gallery])
       })
       .filter((item) => Number(item.look) === 2)
   }, [safeGallery, alias, suggestedAlias])
+  
 
-  const closedGallery = useMemo(() => {
-    const seed = `${alias}|${suggestedAlias}|${closedGallerySource.length}`
-    const base = [...closedGallerySource]
-      .map((item, index) => ({
-        item,
-        score: hashText(
-          `${seed}|${index}|${item.url || item.urls || item.alias || ''}`,
-        ),
-      }))
-      .sort((a, b) => a.score - b.score)
-      .map(({ item }) => item)
-      .slice(0, 8)
-    if (!base.length) return []
-    const filled = [...base]
-    while (filled.length < 8) {
-      filled.push(base[filled.length % base.length])
-    }
-    return filled.slice(0, 8)
-  }, [closedGallerySource, alias, suggestedAlias])
+const closedGallery = useMemo(() => {
+  const shuffled = [...closedGallerySource]
 
-  useEffect(() => {
-    const imageSources = [
-      frontStandImage,
-      frontSymbolImage,
-      nowLoadingImage,
-      ...closedGallery.map(gallerySource),
-    ].map(assetSource).filter(Boolean)
-    const uniqueSources = [...new Set(imageSources)]
-    let cancelled = false
-    let complete = 0
+  // Fisher-Yates シャッフル
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
 
-    if (!uniqueSources.length) {
-      setLoadProgress(1)
-      setPageReady(true)
-      return
-    }
-
-    setPageReady(false)
-    setLoadProgress(0)
-    const finishOne = () => {
-      complete += 1
-      if (cancelled) return
-      setLoadProgress(complete / uniqueSources.length)
-      if (complete === uniqueSources.length) setPageReady(true)
-    }
-
-    uniqueSources.forEach((source) => {
-      const image = new Image()
-      image.onload = finishOne
-      image.onerror = finishOne
-      image.src = source
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [closedGallery, frontStandImage, frontSymbolImage, nowLoadingImage])
+  return shuffled.slice(0, 8)
+}, [closedGallerySource])
 
   // showmore 展開後のギャラリー一覧
   const openGallery = safeGallery.filter((item) => {
@@ -2891,13 +3062,71 @@ const safeGallery = useMemo(() => gallery ?? [], [gallery])
       itemAlias === String(suggestedAlias).trim()
     )
   })
+  const standColorGalleryItem: GalleryRow | null = standColorImage
+  ? {
+      url: standColorImage,
+      urls: null,
+      type: null,
+      look: null,
+      alias: null,
+    }
+  : null
+
+const galleryPreview = standColorGalleryItem
+  ? [standColorGalleryItem, ...closedGallery].slice(0, 8)
+  : closedGallery
+
+const galleryOpenItems = standColorGalleryItem
+  ? [standColorGalleryItem, ...openGallery]
+  : openGallery
+  
   const backPortraitStyle: CSSProperties | undefined = backPortrait.reversed
     ? { filter: 'invert(1) hue-rotate(180deg)' }
     : undefined
 
-  const selectedGallerySrc = selectedGallery ? gallerySource(selectedGallery) : ''
+    const selectedGallerySrc = selectedGallery ? gallerySource(selectedGallery) : ''
+const selectedGalleryIndex = selectedGallery
+  ? galleryOpenItems.findIndex((item) => item === selectedGallery)
+  : -1
+const selectedGalleryIcons = galleryCharacterIcons(selectedGallery)
   const standScrollRatio =
     scrollMax > 0 ? clamp(scrollY / scrollMax, 0, 1) : 1
+const pageImageSources = useMemo<string[]>(() => {
+  return [...new Set([
+    ...safeGallery
+      .map((item) => gallerySource(item))
+      .filter((src): src is string => Boolean(src)),
+    frontStandImage,
+    frontSymbolImage,
+    frontRaceImage,
+    backPortrait.src,
+  ].filter((src): src is string => Boolean(src)))]
+}, [safeGallery, frontStandImage, frontSymbolImage, frontRaceImage, backPortrait.src])
+
+useEffect(() => {
+  let cancelled = false
+
+  setImagesReady(false)
+
+  Promise.all(
+    pageImageSources.map(
+      (src) =>
+        new Promise<void>((resolve) => {
+          const img = new Image()
+          img.onload = () => resolve()
+          img.onerror = () => resolve()
+          img.src = src
+        })
+    )
+  ).then(() => {
+    if (!cancelled) setImagesReady(true)
+  })
+
+  return () => {
+    cancelled = true
+  }
+}, [pageImageSources]);
+
   const activeStandImage =
     view === 'back' ? backPortrait.src || frontStandImage : frontStandImage
   // show_hide が 0 のときに裏面で伏せる項目をまとめる
@@ -2916,6 +3145,84 @@ const safeGallery = useMemo(() => gallery ?? [], [gallery])
     'mood',
   ])
 
+if (!imagesReady) {
+  return (
+    <main
+      aria-live="polite"
+      aria-label="読み込み中"
+      style={{
+        minHeight: '100svh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+       background: loadingBg,
+color: loadingFg,
+      }}
+    >
+      {symbolImage ? (
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'block',
+            width: '220px',
+            height: '220px',
+            backgroundColor: color,
+            WebkitMaskImage: `url("${toAssetUrl(symbolImage)}")`,
+            maskImage: `url("${toAssetUrl(symbolImage)}")`,
+            WebkitMaskRepeat: 'no-repeat',
+            maskRepeat: 'no-repeat',
+            WebkitMaskPosition: 'center',
+            maskPosition: 'center',
+            WebkitMaskSize: 'contain',
+            maskSize: 'contain',
+            animation: 'loadingSpin 2s linear infinite',
+          }}
+        />
+      ) : null}
+
+      <div
+        style={{
+          display: 'flex',
+          marginTop: '80px',
+          fontSize: '32px',
+          letterSpacing: '.12em',
+          color: '#ffffff',
+        }}
+      >
+        {'now loading'.split('').map((char, index) => (
+          <span
+            key={index}
+            style={{
+              display: 'inline-block',
+              whiteSpace: 'pre',
+animationName: 'loadingBounce',
+animationDuration: '2.5s',
+animationTimingFunction: 'ease-in-out',
+animationIterationCount: 'infinite',
+              animationDelay: `${index * 0.1}s`,
+            }}
+          >
+            {char}
+          </span>
+        ))}
+      </div>
+
+      <style>{`
+        @keyframes loadingSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes loadingBounce {
+          0%, 10%, 100% { transform: translateY(0); }
+          4% { transform: translateY(-7px); }
+        }
+      `}</style>
+    </main>
+  )
+}
+
 return (
     <main
       className="mx-auto min-h-screen max-w-screen w-full pt-16"
@@ -2930,7 +3237,7 @@ return (
         position: 'relative',
         minHeight: '110vh',
         paddingInline: '3%',
-        paddingBottom: 'calc(max(96px, 20vw) + 48px)',
+        paddingBottom: 'calc(max(0px, 20vw) + 0px)',
         background: 'var(--bg)',
       }}
     >
@@ -2947,6 +3254,7 @@ return (
           }}
         />
       ) : null}
+      
 
       {transition === 'toFront' ? (
         // 裏→表の切り替えアニメ
@@ -3202,8 +3510,8 @@ return (
           </SectionToggle>
           {openPanels.galleryMore ? (
             <FrontGallery
-              preview={closedGallery}
-              openItems={openGallery}
+             preview={galleryPreview}
+openItems={galleryOpenItems}
               open
               onToggle={() =>
                 setOpenPanels((state) => ({ ...state, gallery: true, galleryMore: false }))
@@ -3219,8 +3527,8 @@ return (
               onToggle={() => setOpenPanels((state) => ({ ...state, gallery: !state.gallery }))}
             >
               <FrontGallery
-                preview={closedGallery}
-                openItems={openGallery}
+                preview={galleryPreview}
+openItems={galleryOpenItems}
                 open={false}
                 onToggle={() =>
                   setOpenPanels((state) => ({ ...state, gallery: false, galleryMore: true }))
@@ -3431,10 +3739,21 @@ return (
           </SectionToggle>
           </div> : null}
 
-          <section className="related-area overflow-x-auto" style={{ marginRight: '16px' }}>
-            <RelatedBubble items={displayCards} />
-          </section>
-
+     <div
+  style={{
+    paddingBottom: 'calc(max(0px, 0vw) + 0px)',
+  }}
+>
+<section
+  className="related-area overflow-x-auto"
+  style={{
+    marginRight: '0px',
+    marginTop: '0vh',
+  }}
+>
+  <RelatedBubble items={displayCards} />
+</section>
+</div>
         </div>
       ) : null}
 
@@ -3625,7 +3944,7 @@ return (
           style={{ color: 'var(--fg)' }}
           className="inline-flex items-center gap-1 text-[5px] font-bold tracking-[0.08em]"
         >
-          <MaskIcon
+         <MaskIcon
             src={KOBANASHI}
             style={{
               width: '10em',
@@ -3638,13 +3957,19 @@ return (
 
       {speech ? <SpeechBubble source={read(ids0Row, speech.key) || speech.key} text={speech.text} /> : null}
       {selectedGallerySrc ? (
-        <GalleryLightbox
-          src={selectedGallerySrc}
-          onClose={() => setSelectedGallery(null)}
-          backdropColor={view === 'front' ? colorV : view === 'back' ? color : '#ffffff'}
-        />
-      ) : null}
-      {!pageReady ? <NowLoadingScreen image={assetSource(nowLoadingImage)} progress={loadProgress} /> : null}
+<GalleryLightbox
+  src={selectedGallerySrc}
+  onClose={() => setSelectedGallery(null)}
+backdropColor={view === 'front' ? colorV : view === 'back' ? color : '#ffffff'}
+arrowColor={color}
+  characterIcons={selectedGalleryIcons}
+  onNavigate={(direction) => {
+    if (!galleryOpenItems.length) return
+    const current = selectedGalleryIndex >= 0 ? selectedGalleryIndex : 0
+    const next = (current + direction + galleryOpenItems.length) % galleryOpenItems.length
+    setSelectedGallery(galleryOpenItems[next])
+  }}
+/>      ) : null}
 </main>
   )
 }
