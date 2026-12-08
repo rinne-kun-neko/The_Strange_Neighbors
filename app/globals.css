@@ -886,10 +886,14 @@ button:active{
 .profile-row {
   display: grid;
   grid-template-columns: 45.4545% 54.5455%;
-  min-height: 1.98em;
+  min-height: 2.58em;
+  height: auto;
+  box-sizing: border-box;
+
   border: 2px solid currentColor;
   overflow: hidden;
   border-radius: 0;
+
   width: 40%;
   margin: 2px 0;
   font-size: 58%;
@@ -901,43 +905,63 @@ button:active{
   display: flex;
   align-items: center;
   justify-content: center;
+
+  min-width: 0;
+  box-sizing: border-box;
+
   background: var(--fg);
   color: var(--bg);
+
   font-size: 1em;
   font-weight: 700;
   text-align: center;
-  white-space: nowrap;
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+
   align-self: stretch;
-  padding-right: .35em;
+  padding: .35em .85em .35em .35em;
 }
 
-.profile-row--auto-label{
-  grid-template-columns:45.4545% 54.5455%;
+.profile-row--auto-label {
+  grid-template-columns: 45.4545% 54.5455%;
 }
 
 .profile-row__label::after {
   content: "";
   position: absolute;
-  top: 0;
-  right: -.5em;
+  top: -1;
+  right: -10px;
   z-index: 1;
-  width: .5em;
+
+  width: 1.1em;
   height: 100%;
+
   background: var(--fg);
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
-.profile-row__value{/*内容*/
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-width: 0;
-  font-size:1em;
-  white-space: nowrap;
-  padding-inline:1em .25em;
-  font-family: "Zen Maru Gothic","Yu Mincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS Mincho", serif;
-}
+.profile-row__value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  font-size: 1em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+
+  padding: .35em .25em .35em 1em;
+
+  font-family: "Zen Maru Gothic", "Yu Mincho",
+    "Hiragino Mincho ProN", "Hiragino Mincho Pro",
+    "MS Mincho", serif;
+}
 /** ================================== */
 
 .fixed{position:fixed;}

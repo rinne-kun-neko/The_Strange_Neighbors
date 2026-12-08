@@ -149,8 +149,9 @@ const PRIVATE_BUTTON =
 const RELATED_BALLOON = '/hukidashi.PNG'
 const KOBANASHI =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/kobanashi2.svg'
-const SHOWMORE_UP = '/showmore.svg'
-const SHOWMORE_DOWN = '/showmore.svg'
+const SHOWMORE_UP = '/showmore_upper.png'
+const SHOWMORE_DOWN = '/showmore_downer.png'
+const SHOWMORE = '/showmore.svg'
 const PAGE_UP =
 'https://pzrdpwkoewnlwzgzpglv.supabase.co/storage/v1/object/public/characters/images/any/pageup.svg'
 const ZODIAC_IMAGES: Record<string, string> = {
@@ -490,7 +491,7 @@ function ShowMoreToggle({
       ariaLabel="もっと見る"
     >
       <MaskIcon
-        src={SHOWMORE_DOWN}
+        src={SHOWMORE}
         style={{ width: 113, height: 18, color: 'currentColor' }}
       />
     </ClickableDiv>
@@ -539,6 +540,7 @@ function NameUnderlines({ sex }: { sex: string }) {
   )
 }
 
+
 function NameSwap({
   alias,
   tempSurname,
@@ -553,6 +555,7 @@ function NameSwap({
   showSex,
   onSymbolClick,
   suggestedAlias,
+  origin = '',
   underlineUnits = 10,
 }: {
   alias: string
@@ -568,361 +571,704 @@ function NameSwap({
   showSex: boolean
   onSymbolClick?: () => void
   suggestedAlias: string
+  origin?: string
   underlineUnits?: 10 | 11
 }) {
-  // 表裏どちらでも同じ骨組みを使い、条件だけで表示を切り替える
-  const initialSwappedRef = useRef(swapped)
-  const [nameAnimationReady, setNameAnimationReady] = useState(false)
+  const [nameAnimationPhase, setNameAnimationPhase] = useState<
+    'idle' | 'start' | 'end'
+  >('idle')
   const [nameChangerClick, setNameChangerClick] = useState(0)
+  const [incomingIsTempName, setIncomingIsTempName] = useState(!swapped)
+
+  const previousSwappedRef = useRef(swapped)
+  const nameChangeRequestedRef = useRef(false)
+  const animationFrameRef = useRef<number | null>(null)
+  const transitionFrameRef = useRef<number | null>(null)
+  const animationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const underlineRef = useRef<HTMLDivElement | null>(null)
+  const suggestedAliasRef = useRef<HTMLSpanElement | null>(null)
+  const [suggestedAliasLeft, setSuggestedAliasLeft] = useState('65%')
+
+  // 名前とルビの実際の表示幅を測定する
+  const surnameNameMeasureRef = useRef<HTMLSpanElement | null>(null)
+  const surnameRubyMeasureRef = useRef<HTMLSpanElement | null>(null)
+  const givenNameMeasureRef = useRef<HTMLSpanElement | null>(null)
+  const givenRubyMeasureRef = useRef<HTMLSpanElement | null>(null)
+
+  const [surnameColumnWidth, setSurnameColumnWidth] = useState(0)
+  const [givenColumnWidth, setGivenColumnWidth] = useState(0)
+
+  const animationDuration = 1000
+  const animationEasing = 'cubic-bezier(.22,.75,.18,1)'
 
   useEffect(() => {
-    if (swapped !== initialSwappedRef.current) setNameAnimationReady(true)
+    const changed = swapped !== previousSwappedRef.current
+    previousSwappedRef.current = swapped
+
+    if (!changed) return
+
+    if (!nameChangeRequestedRef.current) {
+      setNameAnimationPhase('idle')
+
+      if (animationTimerRef.current) {
+        clearTimeout(animationTimerRef.current)
+        animationTimerRef.current = null
+      }
+
+      if (transitionFrameRef.current !== null) {
+        cancelAnimationFrame(transitionFrameRef.current)
+        transitionFrameRef.current = null
+      }
+
+      return
+    }
+
+    nameChangeRequestedRef.current = false
+
+    if (animationTimerRef.current) {
+      clearTimeout(animationTimerRef.current)
+    }
+
+    if (transitionFrameRef.current !== null) {
+      cancelAnimationFrame(transitionFrameRef.current)
+    }
+
+    transitionFrameRef.current = requestAnimationFrame(() => {
+      transitionFrameRef.current = null
+      setNameAnimationPhase('end')
+    })
+
+    animationTimerRef.current = setTimeout(() => {
+      setNameAnimationPhase('idle')
+      animationTimerRef.current = null
+    }, animationDuration)
   }, [swapped])
+
+  useEffect(() => {
+    return () => {
+      if (animationFrameRef.current !== null) {
+        cancelAnimationFrame(animationFrameRef.current)
+      }
+
+      if (transitionFrameRef.current !== null) {
+        cancelAnimationFrame(transitionFrameRef.current)
+      }
+
+      if (animationTimerRef.current) {
+        clearTimeout(animationTimerRef.current)
+      }
+    }
+  }, [])
+
+  // 名前とルビの幅を測り、広いほうを共通幅にする
+  useEffect(() => {
+    const updateColumnWidths = () => {
+      const surnameNameWidth =
+        surnameNameMeasureRef.current?.getBoundingClientRect().width ?? 0
+      const surnameRubyWidth =
+        surnameRubyMeasureRef.current?.getBoundingClientRect().width ?? 0
+      const givenNameWidth =
+        givenNameMeasureRef.current?.getBoundingClientRect().width ?? 0
+      const givenRubyWidth =
+        givenRubyMeasureRef.current?.getBoundingClientRect().width ?? 0
+
+      setSurnameColumnWidth(Math.max(surnameNameWidth, surnameRubyWidth))
+      setGivenColumnWidth(Math.max(givenNameWidth, givenRubyWidth))
+    }
+
+    updateColumnWidths()
+
+    const observer = new ResizeObserver(updateColumnWidths)
+
+    const elements = [
+      surnameNameMeasureRef.current,
+      surnameRubyMeasureRef.current,
+      givenNameMeasureRef.current,
+      givenRubyMeasureRef.current,
+    ]
+
+    elements.forEach((element) => {
+      if (element) observer.observe(element)
+    })
+
+    document.fonts?.ready.then(updateColumnWidths)
+
+    return () => observer.disconnect()
+  }, [
+    tempSurname,
+    givenName,
+    alias,
+    tempSurnamePhonetic,
+    givenNamePhonetic,
+    swapped,
+  ])
+
+  // suggestedAlias の位置調整
+  useEffect(() => {
+    const updatePosition = () => {
+      const underline = underlineRef.current
+      const text = suggestedAliasRef.current
+
+      if (!underline || !text) return
+
+      const underlineWidth = underline.getBoundingClientRect().width
+      const textWidth = text.getBoundingClientRect().width
+
+      const startPosition = underlineWidth * 0.65
+      const rightLimit = underlineWidth - 5
+
+      setSuggestedAliasLeft(
+        `${Math.max(0, Math.min(startPosition, rightLimit - textWidth))}px`
+      )
+    }
+
+    updatePosition()
+
+    const observer = new ResizeObserver(updatePosition)
+
+    if (underlineRef.current) {
+      observer.observe(underlineRef.current)
+    }
+
+    if (suggestedAliasRef.current) {
+      observer.observe(suggestedAliasRef.current)
+    }
+
+    return () => observer.disconnect()
+  }, [suggestedAlias, underlineUnits])
 
   const hasTempSurname = Boolean(tempSurname)
   const hasGivenName = Boolean(givenName)
-  
-  // 仮姓も仮名もない → ネームチェンジ自体なし
-  const hasNameChange = hasTempSurname || hasGivenName
 
-  // 仮姓あり・仮名なし
-  // → 仮姓 + ALIAS
-  const surnameAndAlias =
-    hasTempSurname && !hasGivenName
+  const tempSurnameDisplay = origin ? (
+    <a
+      href={buildOriginHref(origin)}
+      style={{
+        color: 'inherit',
+        textDecoration: 'underline',
+        textUnderlineOffset: '0.12em',
+      }}
+    >
+      {tempSurname}
+    </a>
+  ) : (
+    tempSurname
+  )
 
-  // 仮姓なし・仮名あり
-  // → 仮姓を作らず、仮名だけ中央表示
-  const givenNameOnly =
-    !hasTempSurname && hasGivenName
-
-  const fullTempName =
-    hasTempSurname && hasGivenName
+  const surnameAndAlias = hasTempSurname && !hasGivenName
+  const givenNameOnly = !hasTempSurname && hasGivenName
+  const fullTempName = hasTempSurname && hasGivenName
   const aliasOnlyBack = !hasTempSurname && !hasGivenName
-  // 名前文字サイズの基準に合わせた下線長
-  const underlineLength = underlineUnits === 11 ? 'min(46vw, 264px)' : 'min(42vw, 240px)'
+
+  const nameFontSize = 'clamp(30px, 5.5vw, 40px)'
+  const nameViewportHeight = 'clamp(33px, 6.05vw, 44px)'
+
+  const rubyHeight = '0.8em'
+  const rubyNameGap = '0.1em'
+  const nameSetHeight =
+    `calc(${rubyHeight} + ${rubyNameGap} + ${nameViewportHeight})`
+
+  // 両方向で共通の移動距離
+  const nameScrollDistance = '3.3em'
+
+  // あだ名 → 名前
+  const aliasToNameStart = `translateY(-${nameScrollDistance})`
+  const aliasToNameEnd = 'translateY(0)'
+
+  // 名前 → あだ名
+  const nameToAliasStart = `translateY(-${nameScrollDistance})`
+  const nameToAliasEnd = 'translateY(0)'
+
+  const outgoingEnd = `translateY(${nameScrollDistance})`
+
+  const tempNameTransform =
+    nameAnimationPhase === 'idle'
+      ? swapped
+        ? 'translateY(0)'
+        : `translateY(${nameScrollDistance})`
+      : incomingIsTempName
+        ? nameAnimationPhase === 'end'
+          ? aliasToNameEnd
+          : aliasToNameStart
+        : nameAnimationPhase === 'end'
+          ? outgoingEnd
+          : 'translateY(0)'
+
+  const aliasTransform =
+    nameAnimationPhase === 'idle'
+      ? swapped
+        ? `translateY(${nameScrollDistance})`
+        : 'translateY(0)'
+      : incomingIsTempName
+        ? nameAnimationPhase === 'end'
+          ? outgoingEnd
+          : 'translateY(0)'
+        : nameAnimationPhase === 'end'
+          ? nameToAliasEnd
+          : nameToAliasStart
+
+  const nameTransition =
+    nameAnimationPhase === 'end'
+      ? `transform ${animationDuration}ms ${animationEasing}`
+      : 'none'
+
+  // 名前とルビで共通の幅を使用する
+  const nameBoxStyle = (width: number) => ({
+    width: width > 0 ? `${width}px` : 'max-content',
+    flex: `0 0 ${width > 0 ? `${width}px` : 'auto'}`,
+    textAlign: 'center' as const,
+    fontSize: nameFontSize,
+    fontWeight: 900,
+    lineHeight: 1,
+    whiteSpace: 'nowrap' as const,
+  })
+
+  const rubyBoxStyle = (width: number) => ({
+    width: width > 0 ? `${width}px` : 'max-content',
+    flex: `0 0 ${width > 0 ? `${width}px` : 'auto'}`,
+    position: 'relative' as const,
+    fontSize: nameFontSize,
+    lineHeight: 1,
+    whiteSpace: 'nowrap' as const,
+    textAlign: 'center' as const,
+  })
+
+  const rubyTextStyle = (alignment: 'right' | 'left') => ({
+    display: 'inline-block',
+    width: 'max-content',
+    boxSizing: 'border-box' as const,
+    textAlign: alignment,
+    fontSize: '0.72em',
+    lineHeight: 1,
+    whiteSpace: 'nowrap' as const,
+  })
+
+  // 仮の名前のルビ
+  const tempRubyContent = fullTempName ? (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: '0.4em',
+        width: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={rubyBoxStyle(surnameColumnWidth)}>
+        <span
+          ref={surnameRubyMeasureRef}
+          style={rubyTextStyle('right')}
+        >
+          {tempSurnamePhonetic || '\u00A0'}
+        </span>
+      </div>
+
+      <div style={rubyBoxStyle(givenColumnWidth)}>
+        <span
+          ref={givenRubyMeasureRef}
+          style={rubyTextStyle('left')}
+        >
+          {givenNamePhonetic || '\u00A0'}
+        </span>
+      </div>
+    </div>
+  ) : givenNameOnly ? (
+    <div
+      style={{
+        width: '100%',
+        textAlign: 'center',
+        fontSize: '0.72em',
+        lineHeight: 1,
+        overflow: 'hidden',
+      }}
+    >
+      {givenNamePhonetic || '\u00A0'}
+    </div>
+  ) : surnameAndAlias ? (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: '100%',
+        gap: '0.4em',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={rubyBoxStyle(surnameColumnWidth)}>
+        <span
+          ref={surnameRubyMeasureRef}
+          style={rubyTextStyle('right')}
+        >
+          {tempSurnamePhonetic || '\u00A0'}
+        </span>
+      </div>
+
+      <div style={rubyBoxStyle(givenColumnWidth)} />
+    </div>
+  ) : null
+
+  // 仮の名前
+  const tempNameContent = fullTempName ? (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+        gap: '0.4em',
+        width: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={nameBoxStyle(surnameColumnWidth)}>
+        <span
+          ref={surnameNameMeasureRef}
+          style={{
+            display: 'inline-block',
+            width: 'max-content',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {tempSurnameDisplay}
+        </span>
+      </div>
+
+      <div style={nameBoxStyle(givenColumnWidth)}>
+        <span
+          ref={givenNameMeasureRef}
+          style={{
+            display: 'inline-block',
+            width: 'max-content',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {givenName}
+        </span>
+      </div>
+    </div>
+  ) : surnameAndAlias ? (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+        gap: '0.4em',
+        width: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={nameBoxStyle(surnameColumnWidth)}>
+        <span
+          ref={surnameNameMeasureRef}
+          style={{
+            display: 'inline-block',
+            width: 'max-content',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {tempSurnameDisplay}
+        </span>
+      </div>
+
+      <div style={nameBoxStyle(givenColumnWidth)}>
+        <span
+          ref={givenNameMeasureRef}
+          style={{
+            display: 'inline-block',
+            width: 'max-content',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {alias}
+        </span>
+      </div>
+    </div>
+  ) : aliasOnlyBack ? (
+    <div
+      style={{
+        width: '100%',
+        textAlign: 'center',
+        fontSize: nameFontSize,
+        fontWeight: 900,
+        lineHeight: 1,
+        overflow: 'hidden',
+      }}
+    >
+      {alias}
+    </div>
+  ) : (
+    <div
+      style={{
+        width: '100%',
+        textAlign: 'center',
+        fontSize: nameFontSize,
+        fontWeight: 900,
+        lineHeight: 1,
+        overflow: 'hidden',
+      }}
+    >
+      {givenName || alias}
+    </div>
+  )
 
   return (
     <div
       style={{
-        width: '100%',
+        width: 'calc(100% + 3vw)',
+        boxSizing: 'border-box',
         paddingLeft: '18px',
+        paddingRight: '18px',
         minHeight: '4.8em',
       }}
     >
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `${underlineLength} 3em 3.5em`,
-          columnGap: '0.5em',
+          gridTemplateColumns: 'minmax(0, 1fr) 4.5em',
+          columnGap: 0,
           alignItems: 'center',
-          width: 'max-content',
-          maxWidth: '100%',
+          width: '100%',
           minHeight: '4.8em',
         }}
       >
+        {/* 名前・下線の領域 */}
         <div
           style={{
             position: 'relative',
-            width: underlineLength,
+            width: '100%',
             height: '4.8em',
-            overflow: 'hidden',
-            perspective: '700px',
+            minWidth: 0,
           }}
         >
-          {showNameChanger && hasNameChange && onNameChangerClick ? (
-            <ClickableDiv
-              key={nameChangerClick}
-              onClick={() => {
-                setNameChangerClick((count) => count + 1)
-                setNameAnimationReady(true)
-                onNameChangerClick()
-              }}
-              ariaLabel="名前切り替え"
-              style={{
-                position: 'absolute',
-                top: '1.4em',
-                left: 0,
-                zIndex: 2,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                animation: nameChangerClick > 0 ? 'nameChangerSpin 760ms linear both' : 'none',
-              }}
-            >
-              <MaskIcon
-                src={NAME_CHANGER}
-                style={{
-                  width: '2em',
-                  height: '2em',
-                  color: 'var(--fg)',
-                }}
-              />
-            </ClickableDiv>
-          ) : null}
+          {/* 名前表示領域 */}
           <div
-            key={`ruby-${nameChangerClick}-${swapped}`}
             style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: '0.2em',
-              height: '1.1em',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              pointerEvents: 'none',
-              transform: swapped ? 'translateY(0)' : 'translateY(-1.1em)',
-              opacity: swapped ? 1 : 0,
-              animation: nameAnimationReady
-                ? (swapped ? 'nameSwapIn 820ms cubic-bezier(.22,.75,.18,1) both' : 'nameSwapOut 820ms cubic-bezier(.22,.75,.18,1) both')
-                : 'none',
+              position: 'relative',
+              width: '100%',
+              height: '4.8em',
+              overflow: 'hidden',
+              perspective: '700px',
             }}
           >
-            {!swapped ? null : fullTempName ? (
-              <div
+            {showNameChanger && hasTempSurname && onNameChangerClick ? (
+              <ClickableDiv
+                key={nameChangerClick}
+                onClick={() => {
+                  nameChangeRequestedRef.current = true
+                  setIncomingIsTempName(!swapped)
+                  setNameChangerClick((count) => count + 1)
+
+                  if (animationFrameRef.current !== null) {
+                    cancelAnimationFrame(animationFrameRef.current)
+                  }
+
+                  if (transitionFrameRef.current !== null) {
+                    cancelAnimationFrame(transitionFrameRef.current)
+                    transitionFrameRef.current = null
+                  }
+
+                  if (animationTimerRef.current) {
+                    clearTimeout(animationTimerRef.current)
+                    animationTimerRef.current = null
+                  }
+
+                  setNameAnimationPhase('start')
+
+                  animationFrameRef.current = requestAnimationFrame(() => {
+                    animationFrameRef.current = null
+                    onNameChangerClick()
+                  })
+
+                  animationTimerRef.current = setTimeout(() => {
+                    setNameAnimationPhase('idle')
+                    animationTimerRef.current = null
+                  }, animationDuration)
+                }}
+                ariaLabel="名前切り替え"
                 style={{
+                  position: 'absolute',
+                  top: '1.4em',
+                  left: 0,
+                  zIndex: 2,
+                  cursor: 'pointer',
                   display: 'flex',
-                  justifyContent: 'center',
                   alignItems: 'center',
-                  width: '100%',
-                  gap: '15px',
+                  justifyContent: 'center',
+                  animation:
+                    nameChangerClick > 0
+                      ? 'nameChangerSpin 1000ms linear both'
+                      : 'none',
                 }}
               >
-                <div
+                <MaskIcon
+                  src={NAME_CHANGER}
                   style={{
-                    width: '5em',
-                    textAlign: 'center',
-                    fontSize: '0.72em',
-                    lineHeight: 1,
+                    width: '2em',
+                    height: '2em',
+                    color: 'var(--fg)',
                   }}
-                >
-                  {tempSurnamePhonetic || '\u00A0'}
-                </div>
-
-                <div
-                  style={{
-                    width: '5em',
-                    textAlign: 'center',
-                    fontSize: '0.72em',
-                    lineHeight: 1,
-                  }}
-                >
-                  {givenNamePhonetic || '\u00A0'}
-                </div>
-              </div>
-            ) : givenNameOnly ? (
-              <div
-                style={{
-                  width: '100%',
-                  textAlign: 'center',
-                  fontSize: '0.72em',
-                  lineHeight: 1,
-                }}
-              >
-                {givenNamePhonetic || '\u00A0'}
-              </div>
-            ) : surnameAndAlias ? (
-              <div style={{ display: 'flex', justifyContent: 'center', width: '100%', gap: '15px' }}>
-                <div style={{ width: '5em', textAlign: 'center', fontSize: '0.72em', lineHeight: 1 }}>
-                  {tempSurnamePhonetic || '\u00A0'}
-                </div>
-                <div style={{ width: '5em' }} />
-              </div>
-            ) : aliasOnlyBack ? (
-              null
+                />
+              </ClickableDiv>
             ) : null}
-          </div>
 
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: '1.05em',
-              height: '2.2em',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+            {/* 名前・ルビ・あだ名の移動領域 */}
             <div
-              key={`alias-${nameChangerClick}-${swapped}`}
               style={{
                 position: 'absolute',
                 inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transform: swapped ? 'translateY(2.6em)' : 'translateY(0)',
-                opacity: swapped ? 0 : 1,
-                animation: nameAnimationReady
-                  ? (swapped ? 'nameSwapOut 820ms cubic-bezier(.22,.75,.18,1) both' : 'nameSwapIn 820ms cubic-bezier(.22,.75,.18,1) both')
-                  : 'none',
+                overflow: 'hidden',
+                pointerEvents: 'none',
               }}
             >
+              {/* 名前＋ルビ */}
               <div
                 style={{
-                  fontSize: 'clamp(30px, 5.5vw, 40px)',
-                  fontWeight: 900,
-                  lineHeight: 1,
-                  whiteSpace: 'nowrap',
-                  textAlign: 'center',
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: '0.45em',
+                  height: nameSetHeight,
+                  fontSize: nameFontSize,
+                  overflow: 'hidden',
+                  transform: tempNameTransform,
+                  transition: nameTransition,
                 }}
               >
-                {alias}
-              </div>
-            </div>
-
-            <div
-              key={`changed-name-${nameChangerClick}-${swapped}`}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transform: swapped ? 'translateY(0)' : 'translateY(-2.6em)',
-                opacity: swapped ? 1 : 0,
-                animation: nameAnimationReady
-                  ? (swapped ? 'nameSwapIn 820ms cubic-bezier(.22,.75,.18,1) both' : 'nameSwapOut 820ms cubic-bezier(.22,.75,.18,1) both')
-                  : 'none',
-              }}
-            >
-              {fullTempName ? (
+                {/* ルビ */}
                 <div
                   style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: rubyHeight,
+                    overflow: 'hidden',
                     display: 'flex',
                     justifyContent: 'center',
                     alignItems: 'center',
-                    gap: '15px',
-                    width: '100%',
                   }}
                 >
                   <div
                     style={{
-                      width: '5em',
-                      textAlign: 'center',
-                      fontSize: 'clamp(30px, 5.5vw, 40px)',
-                      fontWeight: 900,
-                      lineHeight: 1,
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      width: '100%',
+                      fontSize: nameFontSize,
+                      overflow: 'hidden',
                     }}
                   >
-                    {tempSurname}
-                  </div>
-
-                  <div
-                    style={{
-                      width: '5em',
-                      textAlign: 'center',
-                      fontSize: 'clamp(30px, 5.5vw, 40px)',
-                      fontWeight: 900,
-                      lineHeight: 1,
-                    }}
-                  >
-                    {givenName}
+                    {tempRubyContent}
                   </div>
                 </div>
-              ) : surnameAndAlias ? (
+
+                {/* 名前 */}
                 <div
                   style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: `calc(${rubyHeight} + ${rubyNameGap})`,
+                    height: nameViewportHeight,
+                    overflow: 'hidden',
                     display: 'flex',
+                    alignItems: 'flex-end',
                     justifyContent: 'center',
-                    alignItems: 'center',
-                    gap: '15px',
-                    width: '100%',
+                  }}
+                >
+                  {tempNameContent}
+                </div>
+              </div>
+
+              {/* あだ名 */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: '0.45em',
+                  height: nameViewportHeight,
+                  fontSize: nameFontSize,
+                  overflow: 'hidden',
+                  transform: aliasTransform,
+                  transition: nameTransition,
+                }}
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    justifyContent: 'center',
+                    fontSize: nameFontSize,
+                    overflow: 'hidden',
                   }}
                 >
                   <div
                     style={{
-                      width: '5em',
-                      textAlign: 'center',
-                      fontSize: 'clamp(30px, 5.5vw, 40px)',
+                      fontSize: nameFontSize,
                       fontWeight: 900,
                       lineHeight: 1,
-                    }}
-                  >
-                    {tempSurname}
-                  </div>
-
-                  <div
-                    style={{
-                      width: '5em',
+                      whiteSpace: 'nowrap',
                       textAlign: 'center',
-                      fontSize: 'clamp(30px, 5.5vw, 40px)',
-                      fontWeight: 900,
-                      lineHeight: 1,
+                      overflow: 'hidden',
                     }}
                   >
                     {alias}
                   </div>
                 </div>
-              ) : aliasOnlyBack ? (
-                <div
-                  style={{
-                    width: '100%',
-                    textAlign: 'center',
-                    fontSize: 'clamp(30px, 5.5vw, 40px)',
-                    fontWeight: 900,
-                    lineHeight: 1,
-                  }}
-                >
-                  {alias}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    width: '100%',
-                    textAlign: 'center',
-                    fontSize: 'clamp(30px, 5.5vw, 40px)',
-                    fontWeight: 900,
-                    lineHeight: 1,
-                  }}
-                >
-                  {givenName || alias}
-                </div>
-              )}
+              </div>
             </div>
-          </div>
 
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              width: underlineLength,
-              bottom: '0.72em',
-              height: '0.2em',
-              borderRadius: '999px',
-              background: 'var(--fg)',
-            }}
-          >
-            {suggestedAlias ? (
-              <span
-                style={{
-                  position: 'absolute',
-                  left: '65%',
-                  bottom: '-0.38em',
-                  color: 'var(--fg)',
-                  fontFamily: 'Georgia, "Yu Mincho", serif',
-                  fontSize: '0.94em',
-                  fontWeight: 700,
-                  fontStyle: 'italic',
-                  lineHeight: 1,
-                  whiteSpace: 'nowrap',
-                  WebkitTextStroke: '2px color-mix(in srgb, var(--bg) 50%, transparent)',
-                  paintOrder: 'stroke fill',
-                }}
-              >
-                {suggestedAlias}
-              </span>
-            ) : null}
+            {/* 名前の下線と suggested_alias */}
+            <div
+              ref={underlineRef}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '0.72em',
+                height: '0.2em',
+                borderRadius: '999px',
+                background: 'var(--fg)',
+              }}
+            >
+              {suggestedAlias ? (
+                <span
+                  ref={suggestedAliasRef}
+                  style={{
+                    position: 'absolute',
+                    left: suggestedAliasLeft,
+                    right: 'auto',
+                    bottom: '-0.38em',
+                    color: 'var(--fg)',
+                    fontFamily: 'Georgia, "Yu Mincho", serif',
+                    fontSize: '0.94em',
+                    fontWeight: 700,
+                    fontStyle: 'italic',
+                    lineHeight: 1,
+                    whiteSpace: 'nowrap',
+                    WebkitTextStroke:
+                      '2px color-mix(in srgb, var(--bg) 50%, transparent)',
+                    paintOrder: 'stroke fill',
+                  }}
+                >
+                  {suggestedAlias}
+                </span>
+              ) : null}
+            </div>
+
+            {/* 性別。名前・あだ名と同じ下端位置に配置 */}
             {showSex ? (
               <span
                 style={{
                   position: 'absolute',
-                  right: 0,
-                  bottom: '0.14em',
-                  fontSize: 'clamp(30px, 5.5vw, 40px)',
+                  right: '3px',
+                  bottom: '0.45em',
+                  fontSize: nameFontSize,
                   fontWeight: 900,
                   lineHeight: 1,
                   whiteSpace: 'nowrap',
@@ -935,16 +1281,10 @@ function NameSwap({
           </div>
         </div>
 
+        {/* 右端のシンボルマーク */}
         <div
           style={{
-            width: '3em',
-            height: '4.8em',
-          }}
-        />
-
-        <div
-          style={{
-            width: '3.5em',
+            width: '4.5em',
             height: '4.8em',
             display: 'flex',
             alignItems: 'center',
@@ -953,7 +1293,27 @@ function NameSwap({
         >
           {symbolImage && onSymbolClick ? (
             <ClickableDiv
-              onClick={onSymbolClick}
+              onClick={() => {
+                nameChangeRequestedRef.current = false
+                setNameAnimationPhase('idle')
+
+                if (animationFrameRef.current !== null) {
+                  cancelAnimationFrame(animationFrameRef.current)
+                  animationFrameRef.current = null
+                }
+
+                if (transitionFrameRef.current !== null) {
+                  cancelAnimationFrame(transitionFrameRef.current)
+                  transitionFrameRef.current = null
+                }
+
+                if (animationTimerRef.current) {
+                  clearTimeout(animationTimerRef.current)
+                  animationTimerRef.current = null
+                }
+
+                onSymbolClick()
+              }}
               ariaLabel="表裏切り替え"
               style={{
                 cursor: 'pointer',
@@ -979,6 +1339,7 @@ function NameSwap({
     </div>
   )
 }
+
 
 function ValueLine({
   label,
@@ -1328,7 +1689,7 @@ const ratio = score(item.value) /4
                 key={item.label}
                 cx={x}
                 cy={y}
-                r="3.5"/*〇さいず*/
+                r="2.5"/*〇さいず*/
                 fill="currentColor"
                 opacity={0.95}
               />
@@ -2694,6 +3055,7 @@ const timerRef = useRef<number | null>(null)
   const surname = read(character, 'surname')
   const surnamePhonetic = read(character, 'surname_phonetic')
   const sex = read(character, 'sex')
+  const origin = read(character, 'origin')
 
 
 
@@ -3176,7 +3538,7 @@ color: loadingFg,
             maskPosition: 'center',
             WebkitMaskSize: 'contain',
             maskSize: 'contain',
-            animation: 'loadingSpin 2s linear infinite',
+// animation: 'loadingSpin 2s linear infinite',
           }}
         />
       ) : null}
@@ -3415,10 +3777,11 @@ return (
   swapped={nameSwapped}
   onNameChangerClick={handleNameChangerClick}
   showNameChanger={true}
-  showSex={true}
+  showSex={false}
+  origin={origin}
   underlineUnits={10}
-  onSymbolClick={() => switchView('back')}/> 
-</div>
+  onSymbolClick={() => switchView('back')}
+/></div>
               </div>
 
             </div>
@@ -3760,27 +4123,39 @@ openItems={galleryOpenItems}
       {view === 'back' ? (
         <div className="grid gap-4" style={{ position: 'relative', zIndex: 2 }}>
           <section className="grid gap-4">
-            <div className="border-b border-[color:var(--line)] pb-3">
-              <div className="grid grid-cols-[1fr] items-center gap-3">
-
-<NameSwap
-  alias={alias}
-  tempSurname={surname}
-  givenName={givenName}
-  tempSurnamePhonetic={surnamePhonetic}
-  givenNamePhonetic={givenNamePhonetic}
-  sex={sex}
-  suggestedAlias={suggestedAlias}
-  symbolImage={frontSymbolImage}
-  swapped
-  showNameChanger={false}
-  showSex={true}
-  underlineUnits={10}
-  onSymbolClick={() => switchView('front')}
-/>
-          </div>
+            <div className="grid gap-4">
+              <div
+                style={{
+                  width: '100%',
+                  paddingLeft: 0,
+                  marginTop: '0.8em',
+                }}
+              >
+                <div
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                  }}
+                >
+                  <NameSwap
+                    alias={alias}
+                    tempSurname={surname}
+                    givenName={givenName}
+                    tempSurnamePhonetic={surnamePhonetic}
+                    givenNamePhonetic={givenNamePhonetic}
+                    sex={sex}
+                    suggestedAlias={suggestedAlias}
+                    symbolImage={frontSymbolImage}
+                    swapped
+                    showNameChanger={false}
+                    showSex={true}
+                    underlineUnits={10}
+                    onSymbolClick={() => switchView('front')}
+                  />
+                </div>
+              </div>
             </div>
-
+           
 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1em' }}>
   <div style={{ position: 'relative', width: '8.5em', aspectRatio: '1 / 1', border: '2px solid var(--fg)', borderRadius: '.8em', display: 'grid', placeItems: 'center', overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 20%, transparent)' }}>
     <span style={{ position: 'absolute', left: '.45em', top: '.35em', fontSize: '.78em', fontWeight: 700 }}>{read(ids0Row, 'race')}</span>

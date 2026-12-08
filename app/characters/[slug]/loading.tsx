@@ -9,7 +9,7 @@ export default function Loading() {
  const color = searchParams.get('loadingColor') || 'var(--fg)'
 const image = searchParams.get('loadingImage') || ''
 const loadingBg = searchParams.get('loadingBg') || '#2D557E'
-const loadingFg = searchParams.get('loadingFg') || '#5a1010'
+const loadingFg = searchParams.get('loadingFg') || '#ffffff'
 
 return (
   <main
@@ -41,7 +41,6 @@ color: loadingFg,
           maskPosition: 'center',
           WebkitMaskSize: 'contain',
           maskSize: 'contain',
-          animation: 'loadingSpin 2s linear infinite',
         }}
       />
     ) : null}
