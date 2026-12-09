@@ -4358,6 +4358,7 @@ onSelect={(item, order) => {
 
       </div> : null}
 
+           {/*
       {hasReachedBottom ? <div
         id="bottom-images"
         className="overflow-visible"
@@ -4375,7 +4376,7 @@ onSelect={(item, order) => {
           style={{ color: 'var(--fg)' }}
           className="inline-flex items-center gap-1 text-[5px] font-bold tracking-[0.08em]"
         >
-         <MaskIcon
+          <MaskIcon
             src={KOBANASHI}
             style={{
               width: '10em',
@@ -4385,6 +4386,7 @@ onSelect={(item, order) => {
           />
         </a>
       </div> : null}
+      */}
 
       {speech ? <SpeechBubble source={read(ids0Row, speech.key) || speech.key} text={speech.text} /> : null}
       {selectedGallerySrc ? (
