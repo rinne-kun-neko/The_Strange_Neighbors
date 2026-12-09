@@ -30,8 +30,8 @@ color: loadingFg,
         aria-hidden="true"
         style={{
           display: 'block',
-          width: '220px',
-          height: '220px',
+         width: '85vw',
+height: '85vw',
           backgroundColor: color,
           WebkitMaskImage: `url("${image}")`,
           maskImage: `url("${image}")`,
@@ -41,6 +41,7 @@ color: loadingFg,
           maskPosition: 'center',
           WebkitMaskSize: 'contain',
           maskSize: 'contain',
+// animation: 'loadingSpin 2s linear infinite',
         }}
       />
     ) : null}

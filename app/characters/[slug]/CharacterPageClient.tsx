@@ -2110,7 +2110,7 @@ function GalleryLightbox({
   backdropColor: string
   arrowColor: string
   characterIcons: string[]
-  onNavigate: (direction: -1 | 1) => void
+  onNavigate: (direction: number) => void
 }) {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -2521,7 +2521,7 @@ function MasonryGalleryGroup({
 }: {
   type: string
   items: GalleryRow[]
-  onSelect: (item: GalleryRow) => void
+onSelect: (item: GalleryRow, order: GalleryRow[]) => void
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -2554,24 +2554,71 @@ function MasonryGalleryGroup({
     width: number
   }[] = []
 
-  items.forEach((item, index) => {
+  const typeOrder = ['1', '2', '0']
+
+  const sortedItems = typeOrder.flatMap((type) =>
+    items
+      .map((item, originalIndex) => ({
+        item,
+        originalIndex,
+      }))
+      .filter(({ item }) => String(item.type) === type)
+      .sort((a, b) => {
+        const ratioA =
+          ratios[`${a.item.url || a.item.urls || 'item'}-${a.originalIndex}`] || 1
+        const ratioB =
+          ratios[`${b.item.url || b.item.urls || 'item'}-${b.originalIndex}`] || 1
+
+        const heightA =
+          ratioA >= 2
+            ? (columnWidth * 2 + gap) / ratioA
+            : columnWidth / ratioA
+
+        const heightB =
+          ratioB >= 2
+            ? (columnWidth * 2 + gap) / ratioB
+            : columnWidth / ratioB
+
+        return heightB - heightA
+      })
+  )
+
+  sortedItems.forEach(({ item, originalIndex }) => {
     const src = gallerySource(item)
     if (!src) return
 
-    const key = `${item.url || item.urls || 'item'}-${index}`
+    const key = `${item.url || item.urls || 'item'}-${originalIndex}`
     const ratio = ratios[key] || 1
     const isWide = ratio >= 2
 
     if (isWide) {
-      const start =
-        Math.max(heights[0], heights[1]) <=
-        Math.max(heights[1], heights[2])
-          ? 0
-          : 1
-
-      const top = Math.max(heights[start], heights[start + 1])
       const width = columnWidth * 2 + gap
-      const height = ratio > 0 ? width / ratio : width
+      const height = width / ratio
+
+      const candidates = [
+        {
+          start: 0,
+          top: Math.max(heights[0], heights[1]),
+        },
+        {
+          start: 1,
+          top: Math.max(heights[1], heights[2]),
+        },
+      ]
+
+      candidates.sort((a, b) => {
+        const scoreA = Math.max(
+          a.top + height,
+          ...heights.filter((_, i) => i !== a.start && i !== a.start + 1)
+        )
+        const scoreB = Math.max(
+          b.top + height,
+          ...heights.filter((_, i) => i !== b.start && i !== b.start + 1)
+        )
+        return scoreA - scoreB
+      })
+
+      const { start, top } = candidates[0]
 
       placements.push({
         item,
@@ -2599,7 +2646,6 @@ function MasonryGalleryGroup({
       heights[column] = top + height + gap
     }
   })
-
 return (
   <div
     ref={containerRef}
@@ -2618,7 +2664,9 @@ return (
         return (
           <ClickableDiv
             key={key}
-            onClick={() => onSelect(item)}
+onClick={() =>
+  onSelect(item, placements.map((placement) => placement.item))
+}
             ariaLabel="画像を拡大表示"
             style={{
               border: '1px solid var(--fg)',
@@ -2658,43 +2706,33 @@ return (
       })}
   </div>
 )}
+
 function MasonryGallery({
   items,
   onSelect,
 }: {
   items: GalleryRow[]
-  onSelect: (item: GalleryRow) => void
+onSelect: (item: GalleryRow, order?: GalleryRow[]) => void
 }) {
   if (!items.length) return null
 
-  const types = ['1', '2', '0']
+  // タイプ順だけ固定。列の高さは全タイプで共有する
+  const orderedItems = ['1', '2', '0'].flatMap((type) =>
+    items.filter((item) => String(item.type) === type)
+  )
 
   return (
     <div
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 5,
         width: '100%',
         minWidth: 0,
       }}
     >
-      {types.map((type) => {
-        const groupItems = items.filter(
-          (item) => String(item.type) === type
-        )
-
-        if (!groupItems.length) return null
-
-        return (
-          <MasonryGalleryGroup
-            key={type}
-            type={type}
-            items={groupItems}
-            onSelect={onSelect}
-          />
-        )
-      })}
+      <MasonryGalleryGroup
+        type="all"
+        items={orderedItems}
+        onSelect={onSelect}
+      />
     </div>
   )
 }
@@ -2710,7 +2748,7 @@ function FrontGallery({
   openItems: GalleryRow[]
   open: boolean
   onToggle: () => void
-  onSelect: (item: GalleryRow) => void
+onSelect: (item: GalleryRow, order?: GalleryRow[]) => void
 }) {
   const topToggleRef = useRef<HTMLDivElement>(null)
 
@@ -2992,6 +3030,9 @@ export default function CharacterPageClient({
   const [scrollMax, setScrollMax] = useState(0)
   const [speech, setSpeech] = useState<Speech | null>(null)
   const [selectedGallery, setSelectedGallery] = useState<GalleryRow | null>(null)
+  const [selectedGalleryOrder, setSelectedGalleryOrder] =
+  useState<GalleryRow[]>([])
+
   const [nameSwapped, setNameSwapped] = useState(false)
   const [openPanels, setOpenPanels] = useState(INITIAL_OPEN_PANELS)
 const [imagesReady, setImagesReady] = useState(false);
@@ -3446,12 +3487,21 @@ const galleryOpenItems = standColorGalleryItem
     ? { filter: 'invert(1) hue-rotate(180deg)' }
     : undefined
 
-    const selectedGallerySrc = selectedGallery ? gallerySource(selectedGallery) : ''
+const selectedGalleryItems = openPanels.galleryMore
+  ? galleryOpenItems
+  : galleryPreview
+
+const selectedGallerySrc = selectedGallery
+  ? assetSource(selectedGallery.url || selectedGallery.urls || '')
+  : ''
+
 const selectedGalleryIndex = selectedGallery
-  ? galleryOpenItems.findIndex((item) => item === selectedGallery)
+  ? selectedGalleryOrder.findIndex((item) => item === selectedGallery)
   : -1
+
 const selectedGalleryIcons = galleryCharacterIcons(selectedGallery)
-  const standScrollRatio =
+
+const standScrollRatio =
     scrollMax > 0 ? clamp(scrollY / scrollMax, 0, 1) : 1
 const pageImageSources = useMemo<string[]>(() => {
   return [...new Set([
@@ -3527,8 +3577,8 @@ color: loadingFg,
           aria-hidden="true"
           style={{
             display: 'block',
-            width: '220px',
-            height: '220px',
+           width: '85vw',
+height: '85vw',
             backgroundColor: color,
             WebkitMaskImage: `url("${toAssetUrl(symbolImage)}")`,
             maskImage: `url("${toAssetUrl(symbolImage)}")`,
@@ -3721,16 +3771,16 @@ return (
       {activeStandImage ? (
         <div
           aria-hidden="true"
-          style={{
-            position: 'fixed',
-            top: '-20vh',
-            right: '-5vw',
-            height: '130vh',
-            zIndex: 0,
-            pointerEvents: 'none',
-            transform: `translateY(${-standScrollRatio * 10}vh)`,
-            transition: 'transform 0.08s linear',
-          }}
+         style={{
+  position: 'fixed',
+  top: '-20vh',
+  left: '75%',
+  height: '130vh',
+  zIndex: 0,
+  pointerEvents: 'none',
+  transform: `translate(-50%, ${-standScrollRatio * 10}vh)`,
+  transition: 'transform 0.08s linear',
+}}
         >
           <img
             src={activeStandImage}
@@ -3879,7 +3929,10 @@ openItems={galleryOpenItems}
               onToggle={() =>
                 setOpenPanels((state) => ({ ...state, gallery: true, galleryMore: false }))
               }
-              onSelect={setSelectedGallery}
+onSelect={(item, order) => {
+  setSelectedGallery(item)
+  setSelectedGalleryOrder(order?.length ? order : galleryOpenItems)
+}}
             />
           ) : (
             <SectionToggle
@@ -3896,7 +3949,10 @@ openItems={galleryOpenItems}
                 onToggle={() =>
                   setOpenPanels((state) => ({ ...state, gallery: false, galleryMore: true }))
                 }
-                onSelect={setSelectedGallery}
+onSelect={(item, order) => {
+  setSelectedGallery(item)
+  setSelectedGalleryOrder(order?.length ? order : galleryOpenItems)
+}}
               />
             </SectionToggle>
           )}
@@ -4338,12 +4394,16 @@ openItems={galleryOpenItems}
 backdropColor={view === 'front' ? colorV : view === 'back' ? color : '#ffffff'}
 arrowColor={color}
   characterIcons={selectedGalleryIcons}
-  onNavigate={(direction) => {
-    if (!galleryOpenItems.length) return
-    const current = selectedGalleryIndex >= 0 ? selectedGalleryIndex : 0
-    const next = (current + direction + galleryOpenItems.length) % galleryOpenItems.length
-    setSelectedGallery(galleryOpenItems[next])
-  }}
+onNavigate={(direction) => {
+  if (!selectedGalleryOrder.length) return
+
+  const current = selectedGalleryIndex >= 0 ? selectedGalleryIndex : 0
+  const next =
+    (current + direction + selectedGalleryOrder.length) %
+    selectedGalleryOrder.length
+
+  setSelectedGallery(selectedGalleryOrder[next])
+}}
 />      ) : null}
 </main>
   )
