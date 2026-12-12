@@ -1295,3 +1295,173 @@ background:linear-gradient(90deg, var(--ggradBack), var(--ggradFront));
     opacity: 1;
   }
 }
+/* /* =====================================
+   裏画面：コンテンツ幅
+===================================== */
+
+.back-page-content {
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 12px;
+  padding-right: 12px;
+  box-sizing: border-box;
+}
+
+/* 裏画面の項目枠 */
+.back-page-content .field-blurrybox1,
+.back-page-content .field-blurrybox2,
+.back-page-content .field-blurrybox3,
+.back-page-content .field-blurrybox4 {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  margin-right: 0;
+  box-sizing: border-box;
+}
+
+/* 家族：三角形の切り込み幅 */
+.back-page-content .field-blurrybox2 .field-label {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 0.9em) 100%,
+    0 100%
+  );
+}
+/* =====================================
+   裏プロフィール：動的配置
+===================================== */
+
+.profile-row--back-auto {
+  display: grid !important;
+  grid-template-columns: max-content minmax(0, 1fr) !important;
+  justify-self: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  align-items: stretch;
+}
+
+.profile-row--back-auto > .profile-row__label {
+  position: relative;
+  width: max-content;
+  min-width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  align-self: stretch;
+  justify-self: start;
+}
+
+.profile-row--back-auto > .profile-row__value {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  height: auto;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.profile-row--back-auto > .profile-row__value--multiline:not(.profile-row__value--wide) {
+  display: block;
+  padding-top: 1.2em;
+  text-align: left;
+}
+
+.profile-row--back-wide {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+.profile-row--back-wide > .profile-row__label {
+  align-self: start;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.profile-row--back-wide > .profile-row__value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.profile-row--back-wide > .profile-row__value--multiline {
+  display: block;
+  text-align: left;
+}
+
+/* 種族の右側：最初の4行 */
+.back-profile-right {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: .35em;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.back-profile-top-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35em .55em;
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.back-profile-dynamic-cell {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.back-profile-dynamic-cell > .profile-row {
+  width: 100% !important;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.back-profile-later-row {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: .35em;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+
+.back-profile-later-row > .back-profile-dynamic-cell {
+  flex: 2 1 0;
+  min-width: 0;
+}
+
+.back-profile-later-row > .back-profile-dynamic-cell:has(.profile-row--back-wide) {
+  flex: 3 1 0;
+}
+
+.back-profile-motive {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}

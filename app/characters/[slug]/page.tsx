@@ -19,8 +19,8 @@ type GalleryRow = {
   type: string | number | null
   look: string | number | null
   alias: string | null
+  [key: `ensemble${number}`]: string | null
 }
-
 
 function read(row: Row | null | undefined, key: string) {
   const value = row?.[key]
@@ -125,13 +125,19 @@ const galleryRows: GalleryRow[] = []
       return <div>gallery エラー: {galleryError.message}</div>
     }
 
-    const typedGalleryRows: GalleryRow[] = (galleryPage ?? []).map((row) => ({
-      url: read(row, 'url'),
-      urls: read(row, 'urls'),
-      type: read(row, 'type'),
-      look: read(row, 'look'),
-      alias: read(row, 'alias'),
-    }))
+const typedGalleryRows: GalleryRow[] = (galleryPage ?? []).map((row) => ({
+  url: read(row, 'url'),
+  urls: read(row, 'urls'),
+  type: read(row, 'type'),
+  look: read(row, 'look'),
+  alias: read(row, 'alias'),
+  ...Object.fromEntries(
+    Array.from({ length: 76 }, (_, index) => [
+      `ensemble${index + 1}`,
+      read(row, `ensemble${index + 1}`),
+    ]),
+  ),
+}))
 
     galleryRows.push(...typedGalleryRows)
 

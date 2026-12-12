@@ -17,7 +17,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { toAssetUrl } from '@/lib/assetPath'
-
+import { supabase as commentSupabase } from '@/lib/supabaseClient'
 // Supabaseから取得した1行分のデータ
 type Row = Record<string, unknown>
 
@@ -497,49 +497,6 @@ function ShowMoreToggle({
     </ClickableDiv>
   )
 }
-
-function NameUnderlines({ sex }: { sex: string }) {
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(11, 1em)',
-        gap: '0.25em',
-        marginTop: '0.35em',
-        width: 'fit-content',
-        maxWidth: '100%',
-      }}
-    >
-      {Array.from({ length: 10 }).map((_, index) => (
-        <span
-          key={`underline-${index}`}
-          style={{
-            borderBottom: '0.2em solid currentColor',
-            borderRadius: '999px',
-            height: '0.2em',
-            display: 'block',
-            transform: 'translateY(0.7em)',
-          }}
-        />
-      ))}
-      <span
-        style={{
-          borderBottom: '0.2em solid currentColor',
-          borderRadius: '999px',
-          height: '0.2em',
-          display: 'grid',
-          placeItems: 'center',
-          fontSize: '10px',
-          lineHeight: 1,
-          transform: 'translateY(0.7em)',
-        }}
-      >
-        {sex || '\u00A0'}
-      </span>
-    </div>
-  )
-}
-
 
 function NameSwap({
   alias,
@@ -1362,66 +1319,87 @@ function ValueLine({
     </div>
   )
 }
-type LineVariant = 'slashbox' | 'underline' | 'blurrybox1' | 'blurrybox2' | 'blurrybox3' | 'blurrybox4' | 'reverse' | 'profile'
+type LineVariant =
+  | 'slashbox'
+  | 'underline'
+  | 'blurrybox1'
+  | 'blurrybox2'
+  | 'blurrybox3'
+  | 'blurrybox4'
+  | 'reverse'
+  | 'profile'
+  | 'profileAuto'
+  | 'backPair'
+  | 'backRecognition'
+  | 'backMotive'
+  | 'backWide'
 
-function BirthdayValueLine({
-  character,
-  ids0Row,
+
+function ProfileRowValue({
+  value,
+  wide = false,
+  onMultiline,
 }: {
-  character: Row
-  ids0Row: Row | null
+  value: unknown
+  wide?: boolean
+  onMultiline?: (multiline: boolean) => void
 }) {
-  const birthMonth = read(character, 'birth_month')
-  const birthDay = read(character, 'birth_day')
-  const zodiac = read(character, 'zodiac')
-  const zodiacImage = ZODIAC_IMAGES[zodiac]
-  const label = read(ids0Row, 'birth_month') || '誕生日'
+  const valueRef = useRef<HTMLSpanElement>(null)
+  const [multiline, setMultiline] = useState(false)
 
-  if (!birthMonth && !birthDay && !zodiac) return null
+  useEffect(() => {
+    const element = valueRef.current
+    if (!element) return
+
+    const checkLines = () => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const lineRects = Array.from(range.getClientRects()).filter(
+        (rect) => rect.width > 0 && rect.height > 0
+      )
+      const next = lineRects.length > 1
+      setMultiline(next)
+      onMultiline?.(next)
+    }
+
+    checkLines()
+    const observer = new ResizeObserver(checkLines)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [value, onMultiline])
 
   return (
-<div className="field-slashbox">
-  <span className="field-label">
-    {read(ids0Row, 'birth_month') || '誕生日'}
-  </span>
-
-      <div className="profile-row__value">
-        <span>{birthMonth}/{birthDay}</span>
-
-        {zodiacImage ? (
-          <MaskIcon
-            src={zodiacImage}
-            ariaLabel="星座"
-            style={{
-              width: '1.15em',
-              height: '1.15em',
-              color: 'var(--fg)',
-              display: 'inline-block',
-              marginLeft: '0.35em',
-              verticalAlign: 'middle',
-            }}
-          />
-        ) : null}
-      </div>
-    </div>
+    <span
+      ref={valueRef}
+      className={[
+        'profile-row__value',
+        multiline ? 'profile-row__value--multiline' : '',
+        wide ? 'profile-row__value--wide' : '',
+      ].filter(Boolean).join(' ')}
+    >
+      {value as React.ReactNode}
+    </span>
   )
 }
-
 
 function DbValueLine({
   field,
   character,
   ids0Row,
   variant = 'slashbox',
+  showEmpty = false,
+  onMultiline,
 }: {
   field: string
   character: Row
   ids0Row: Row | null
   variant?: LineVariant
+  showEmpty?: boolean
+  onMultiline?: (multiline: boolean) => void
 }) {
   const label = read(ids0Row, field)
   const value = read(character, field)
-  if (!value || !label) return null
+  if ((!value && !showEmpty) || !label) return null
 
   if (variant === 'underline') {
     return (
@@ -1441,6 +1419,27 @@ function DbValueLine({
     )
   }
 
+  if (variant === 'backWide') {
+    return (
+<div
+  className="profile-row profile-row--back-auto profile-row--back-wide"
+  style={{ width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
+>
+  <span className="profile-row__label">{label}</span>
+<ProfileRowValue value={value} wide onMultiline={onMultiline} />
+</div>
+    )
+  }
+
+  if (variant === 'profileAuto') {
+    return (
+  <div className="profile-row profile-row--back-auto">
+  <span className="profile-row__label">{label}</span>
+<ProfileRowValue value={value} onMultiline={onMultiline} />
+</div>
+    )
+  }
+
   if (variant === 'profile') {
     return (
       <div className="profile-row">
@@ -1450,13 +1449,219 @@ function DbValueLine({
     )
   }
 
+  if (variant === 'backPair') {
+    return (
+      <div className="back-pair">
+        <span className="back-pair__label">{label}</span>
+        <span className="back-pair__value">{value}</span>
+      </div>
+    )
+  }
+
+if (variant === 'backRecognition') {
   return (
-    <div
-      className={`field-${variant}`}
-    >
+   <div className="profile-row profile-row--back-auto profile-row--back-recognition profile-row--back-wide">
+  <span className="profile-row__label">{label}</span>
+<ProfileRowValue value={value} wide onMultiline={onMultiline} />
+</div>
+  )
+}
+
+if (variant === 'backMotive') {
+  return (
+    <div className="back-overlap-box back-overlap-box--backMotive">
+      <span className="back-overlap-box__label">{label}</span>
+      <span className="back-overlap-box__value">{value}</span>
+    </div>
+  )
+}
+
+  return (
+    <div className={`field-${variant}`}>
       <span className="field-label">{label}</span>
       <span className="field-value">{value}</span>
     </div>
+  )
+}
+
+type BackProfileField = {
+  field: string
+  type: 'A' | 'B'
+}
+
+function BackProfileDynamic({
+  character,
+  ids0Row,
+  showHide,
+  hiddenWhenShowHideZero,
+}: {
+  character: Row
+  ids0Row: Row | null
+  showHide: string
+  hiddenWhenShowHideZero: Set<string>
+}) {
+  const [multiline, setMultiline] = useState<Record<string, boolean>>({})
+
+  const fields: BackProfileField[] = [
+    { field: 'age_at_death', type: 'A' },
+    { field: 'element_affinity', type: 'A' },
+    { field: 'awareness_of_death', type: 'A' },
+    { field: 'mood', type: 'B' },
+    { field: 'scars', type: 'B' },
+    { field: 'intent', type: 'A' },
+    { field: 'premeditation', type: 'A' },
+    { field: 'killer', type: 'B' },
+    { field: 'cause_of_death', type: 'B' },
+    { field: 'weapon_used', type: 'B' },
+    { field: 'reason', type: 'B' },
+  ]
+
+  const visibleFields = fields.filter(({ field }) =>
+    !(showHide === '0' && hiddenWhenShowHideZero.has(field)) &&
+    Boolean(read(character, field)) &&
+    Boolean(read(ids0Row, field))
+  )
+
+  const topRows: BackProfileField[][] = []
+  let currentTopRow: BackProfileField[] = []
+  let index = 0
+
+  while (index < visibleFields.length && topRows.length < 4) {
+    const item = visibleFields[index]
+    const isWide = item.type === 'B' || multiline[item.field]
+
+        if (
+      multiline[item.field] &&
+      topRows.length === 3 &&
+      currentTopRow.length === 0
+    ) {
+      break
+    }
+
+    if (isWide) {
+      if (currentTopRow.length) {
+        topRows.push(currentTopRow)
+        currentTopRow = []
+        if (topRows.length >= 4) break
+      }
+
+      topRows.push([item])
+      index++
+    } else {
+      currentTopRow.push(item)
+      index++
+
+      if (currentTopRow.length === 2) {
+        topRows.push(currentTopRow)
+        currentTopRow = []
+      }
+    }
+  }
+
+  if (currentTopRow.length && topRows.length < 4) {
+    topRows.push(currentTopRow)
+  }
+
+  const laterRows: BackProfileField[][] = []
+  let currentLaterRow: BackProfileField[] = []
+  let used = 0
+
+  for (; index < visibleFields.length; index++) {
+    const item = visibleFields[index]
+    const width = item.type === 'B' || multiline[item.field] ? 3 : 2
+
+    if (used + width > 7) {
+      if (currentLaterRow.length) laterRows.push(currentLaterRow)
+      currentLaterRow = []
+      used = 0
+    }
+
+    currentLaterRow.push(item)
+    used += width
+  }
+
+  if (currentLaterRow.length) laterRows.push(currentLaterRow)
+
+  const renderField = (item: BackProfileField) => {
+    const variant =
+      item.field === 'mood'
+        ? 'backRecognition'
+        : item.field === 'scars' || item.field === 'reason'
+          ? 'backWide'
+          : 'profileAuto'
+
+    return (
+      <DbValueLine
+        key={item.field}
+        field={item.field}
+        character={character}
+        ids0Row={ids0Row}
+        variant={variant}
+        onMultiline={(value) =>
+setMultiline((previous) =>
+  value && !previous[item.field]
+    ? { ...previous, [item.field]: true }
+    : previous
+)
+        }
+      />
+    )
+  }
+
+  return (
+    <>
+      <div className="back-profile-right">
+        {topRows.map((row, rowIndex) => (
+          <div className="back-profile-top-row" key={`top-${rowIndex}`}>
+            {row.map((item) => (
+              <div
+                key={item.field}
+                className="back-profile-dynamic-cell"
+                style={{
+                  gridColumn:
+                    item.type === 'B' || multiline[item.field]
+                      ? '1 / -1'
+                      : 'span 1',
+                }}
+              >
+                {renderField(item)}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {laterRows.map((row, rowIndex) => (
+        <div className="back-profile-later-row" key={`later-${rowIndex}`}>
+          {row.map((item) => {
+            const width =
+              item.type === 'B' || multiline[item.field] ? 3 : 2
+
+            return (
+              <div
+                key={item.field}
+                className="back-profile-dynamic-cell"
+style={{ flex: `$DIL1 1 0`, minWidth: 0 }}              >
+                {renderField(item)}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+
+      {!(showHide === '0' && hiddenWhenShowHideZero.has('motive')) &&
+        read(character, 'motive') &&
+        read(ids0Row, 'motive') ? (
+          <div className="back-profile-motive">
+            <DbValueLine
+              field="motive"
+              character={character}
+              ids0Row={ids0Row}
+              variant="backMotive"
+            />
+          </div>
+        ) : null}
+    </>
   )
 }
 
@@ -1838,52 +2043,100 @@ function SpeechBubble({
   source: string
   text: string
 }) {
+  const textBoxRef = useRef<HTMLDivElement>(null)
+
+  // 文字が箱からはみ出さないよう、自動で文字サイズを調整
+  useEffect(() => {
+    const element = textBoxRef.current
+    if (!element) return
+
+    const adjustFontSize = () => {
+      let min = 5
+      let max = 30
+
+      // 文字が収まる最大サイズを探す
+      for (let i = 0; i < 14; i++) {
+        const mid = (min + max) / 2
+        element.style.fontSize = `${mid}px`
+
+        if (
+          element.scrollHeight <= element.clientHeight + 1 &&
+          element.scrollWidth <= element.clientWidth + 1
+        ) {
+          min = mid
+        } else {
+          max = mid
+        }
+      }
+
+      element.style.fontSize = `${min}px`
+    }
+
+    adjustFontSize()
+
+    const observer = new ResizeObserver(adjustFontSize)
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [text])
+
   return (
     <div
-      className="fixed z-40"
       style={{
-        top: '20px',
-        right: '10px',
-        left: '10px',
-        display: 'grid',
-        placeItems: 'start center',
+        position: 'absolute',
+        left: '12px',
+        bottom: 'calc(100% + -25px)',
+width: '70%',
+        zIndex: 40,
         pointerEvents: 'none',
       }}
     >
       <div
         style={{
           position: 'relative',
-          width: 'min(100%, 480px)',
+          width: '100%',
           aspectRatio: '1 / 1',
           color: 'var(--bg)',
           backgroundImage: `url(${RELATED_BALLOON})`,
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center',
           backgroundSize: 'contain',
-          transform: 'rotate(180deg)',
+          transform: 'rotate(180deg) scaleX(-1)',
         }}
       >
         <div
+          ref={textBoxRef}
           style={{
             position: 'absolute',
             top: '10%',
-            right: '4%',
-            bottom: '22%',
-            left: '4%',
+            right: '6%',
+            bottom: '28%',
+            left: '2%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere',
-            fontSize: '13px',
             lineHeight: 1.9,
-            transform: 'rotate(180deg)',
+            transform: 'rotate(180deg) scaleX(-1)',
+            overflow: 'hidden',
           }}
         >
           {text}
         </div>
-        <div style={{ position: 'absolute', right: '10%', bottom: '12%', fontSize: '9px', opacity: 0.5, fontWeight: 700, transform: 'rotate(180deg)' }}>
+
+        <div
+          style={{
+            position: 'absolute',
+            right: '10%',
+            bottom: '12%',
+            fontSize: '9px',
+            opacity: 0.5,
+            fontWeight: 700,
+            transform: 'rotate(180deg) scaleX(-1)',
+          }}
+        >
           {source}
         </div>
       </div>
@@ -2102,6 +2355,7 @@ function GalleryLightbox({
   onClose,
   backdropColor,
   arrowColor,
+  characterColor,
   characterIcons,
   onNavigate,
 }: {
@@ -2109,6 +2363,7 @@ function GalleryLightbox({
   onClose: () => void
   backdropColor: string
   arrowColor: string
+  characterColor: string
   characterIcons: string[]
   onNavigate: (direction: number) => void
 }) {
@@ -2142,6 +2397,36 @@ function GalleryLightbox({
     }
   }, [])
 
+    // 拡大画像を開いている間はサイト本体をスクロールさせない
+  useEffect(() => {
+    const html = document.documentElement
+    const body = document.body
+
+    const previousHtmlOverflow = html.style.overflow
+    const previousBodyOverflow = body.style.overflow
+    const previousHtmlOverscroll = html.style.overscrollBehavior
+    const previousBodyOverscroll = body.style.overscrollBehavior
+    const previousBodyPaddingRight = body.style.paddingRight
+
+    const scrollbarWidth = window.innerWidth - html.clientWidth
+
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    html.style.overscrollBehavior = 'none'
+    body.style.overscrollBehavior = 'none'
+
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`
+    }
+
+    return () => {
+      html.style.overflow = previousHtmlOverflow
+      body.style.overflow = previousBodyOverflow
+      html.style.overscrollBehavior = previousHtmlOverscroll
+      body.style.overscrollBehavior = previousBodyOverscroll
+      body.style.paddingRight = previousBodyPaddingRight
+    }
+  }, [])
   useEffect(() => {
   setScale(1)
   setOffset({ x: 0, y: 0 })
@@ -2331,15 +2616,21 @@ return createPortal(
     onPointerUp={handlePointerUp}
     onPointerCancel={handlePointerUp}
   >
-    {/* 拡大画像 */}
+
+
+    {/* 画像の位置はアイコンに影響されず画面中央に固定 */}
     <div
       onClick={(event) => event.stopPropagation()}
       style={{
-        position: 'relative',
-        display: 'grid',
-        placeItems: 'center',
-        maxWidth: '100%',
-        maxHeight: '100%',
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        width: 'fit-content',
+        maxWidth: 'calc(100vw - 4em)',
       }}
     >
       <img
@@ -2352,7 +2643,7 @@ return createPortal(
           display: 'block',
           width: 'auto',
           height: 'auto',
-          maxWidth: 'calc(100vw - 2em)',
+          maxWidth: 'calc(100vw - 4em)',
           maxHeight: 'calc(100vh - 2em)',
           objectFit: 'contain',
           userSelect: 'none',
@@ -2366,105 +2657,104 @@ return createPortal(
           pointerEvents: 'none',
         }}
       />
+
+      {/* キャラクターアイコン：画像の下 */}
+      {characterIcons.length > 0 ? (
+        <div
+          onClick={(event) => event.stopPropagation()}
+          aria-label="この画像に写っているキャラクター"
+          style={{
+            width: '100%',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+            gap: 0,
+            boxSizing: 'border-box',
+            pointerEvents: 'auto',
+          }}
+        >
+          {characterIcons.map((iconSrc, index) => (
+            <img
+              key={`${iconSrc}-${index}`}
+              src={iconSrc}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              style={{
+                display: 'block',
+                width: '100%',
+                aspectRatio: '1 / 1',
+                boxSizing: 'border-box',
+                objectFit: 'cover',
+                borderRadius: '50%',
+                border: `1px solid ${characterColor}`,
+                background: 'var(--bg)',
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
 
-    {/* キャラクターアイコン */}
-    {characterIcons.length > 0 ? (
-      <div
-        onClick={(event) => event.stopPropagation()}
-        aria-label="この画像に写っているキャラクター"
+      {/* 左矢印 */}
+      <button
+        type="button"
+        aria-label="前の画像"
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onNavigate(-1)
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
         style={{
           position: 'absolute',
-          right: 14,
-          bottom: 14,
-          zIndex: 3,
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'flex-end',
-          gap: 4,
-          maxWidth: 'min(70vw, 360px)',
-          pointerEvents: 'auto',
+          left: -10,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 10,
         }}
       >
-        {characterIcons.map((iconSrc, index) => (
-          <img
-            key={`${iconSrc}-${index}`}
-            src={iconSrc}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            style={{
-              width: 38,
-              height: 38,
-              objectFit: 'cover',
-              borderRadius: '50%',
-              border: '2px solid var(--fg)',
-              background: 'var(--bg)',
-            }}
-          />
-        ))}
-      </div>
-    ) : null}
+        <MaskIcon
+          src="/triangle.png"
+          style={{
+            display: 'block',
+            width: 36,
+            height: 36,
+            backgroundColor: arrowColor,
+            transform: 'scaleX(-0.5)',
+          }}
+        />
+      </button>
 
-    {/* 左矢印 */}
-    <button
-      type="button"
-      aria-label="前の画像"
-      onClick={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        onNavigate(-1)
-      }}
-      onPointerDown={(event) => event.stopPropagation()}
-     style={{
-  position: 'absolute',
-  left: 5,
-  top: '50%',
-  transform: 'translateY(-50%)',
-  zIndex: 10,
-}}
-    >
-      <MaskIcon
-        src="/triangle.png"
+      {/* 右矢印 */}
+      <button
+        type="button"
+        aria-label="次の画像"
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onNavigate(1)
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
         style={{
-  display: 'block',
-  width: 36,
-  height: 36,
-backgroundColor: arrowColor,
-  transform: 'scaleX(-1)',
-}}
-      />
-    </button>
-
-    {/* 右矢印 */}
-    <button
-      type="button"
-      aria-label="次の画像"
-      onClick={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        onNavigate(1)
-      }}
-      onPointerDown={(event) => event.stopPropagation()}
-    style={{
-  position: 'absolute',
-  right: 5,
-  top: '50%',
-  transform: 'translateY(-50%)',
-  zIndex: 10,
-}}
-    >
-  <MaskIcon
-        src="/triangle.png"
-        style={{
-  display: 'block',
-  width: 36,
-  height: 36,
-backgroundColor: arrowColor,
-}}
-      />
-    </button>
-  </div>,
+          position: 'absolute',
+          right: -10,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 10,
+        }}
+      >
+        <MaskIcon
+          src="/triangle.png"
+          style={{
+            display: 'block',
+            width: 36,
+            height: 36,
+            backgroundColor: arrowColor,
+            transform: 'scaleX(0.5)',
+          }}
+        />
+      </button>
+    </div>,
   document.body,
 )
 }
@@ -3020,7 +3310,70 @@ export default function CharacterPageClient({
   relationCards: RelatedCard[]
   gallery: GalleryRow[]
   suggestedAlias: string
+  
 }) {
+    const commentBoxRef = useRef<HTMLDivElement>(null)
+  const [commentOpen, setCommentOpen] = useState(false)
+  const [commentEditing, setCommentEditing] = useState(false)
+  const [commentDismissed, setCommentDismissed] = useState(false)
+  const [commentDraft, setCommentDraft] = useState('')
+  const [commentSending, setCommentSending] = useState(false)
+
+  const commentInitialText = `#${suggestedAlias}\nコメントはこちら`
+
+  const commentBody = commentDraft
+    .split('\n')
+    .filter((line, index) => !(index === 0 && line.trim() === `#${suggestedAlias}`))
+    .join('\n')
+    .trim()
+
+  const commentLength = Array.from(commentBody).length
+
+  const closeComment = () => {
+    setCommentOpen(false)
+    setCommentEditing(false)
+    setCommentDraft('')
+  }
+
+  useEffect(() => {
+    if (!commentOpen) return
+
+    const handleOutsidePointer = (event: PointerEvent) => {
+      if (
+        commentBoxRef.current &&
+        !commentBoxRef.current.contains(event.target as Node)
+      ) {
+        closeComment()
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointer)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointer)
+    }
+  }, [commentOpen])
+
+  const sendCharacterComment = async () => {
+    if (!commentBody || commentLength > 140 || commentSending) return
+
+    setCommentSending(true)
+
+const { error } = await commentSupabase
+  .from('character_comments')
+  .insert({
+    character_name: suggestedAlias,
+    body: commentBody,
+  })
+
+    setCommentSending(false)
+
+    if (error) {
+      alert(`コメントを送信できませんでした：${error.message}`)
+      return
+    }
+
+    closeComment()
+  }
   const [view, setView] = useState<'front' | 'back' | 'private'>('front')
   // 表裏の切り替え時に一瞬だけ重ねるオーバーレイ
   const [transition, setTransition] = useState<'toBack' | 'toFront' | 'toPrivate' | null>(null)
@@ -3936,7 +4289,6 @@ onSelect={(item, order) => {
             />
           ) : (
             <SectionToggle
-              label="ランダムギャラリー"
               icon="◀"
               side="left"
               open={openPanels.gallery}
@@ -4158,11 +4510,18 @@ onSelect={(item, order) => {
           </SectionToggle>
           </div> : null}
 
-     <div
+  <div
   style={{
-    paddingBottom: 'calc(max(0px, 0vw) + 0px)',
+    position: 'relative',
+paddingBottom: '0px',
   }}
 >
+    {speech ? (
+      <SpeechBubble
+        source={read(ids0Row, speech.key) || speech.key}
+        text={speech.text}
+      />
+    ) : null}
 <section
   className="related-area overflow-x-auto"
   style={{
@@ -4176,9 +4535,22 @@ onSelect={(item, order) => {
         </div>
       ) : null}
 
-      {view === 'back' ? (
-        <div className="grid gap-4" style={{ position: 'relative', zIndex: 2 }}>
-          <section className="grid gap-4">
+{view === 'back' ? (
+  <div
+    className="back-page-content grid gap-4"
+    style={{
+      position: 'relative',
+      zIndex: 2,
+      width: '94%',
+      maxWidth: 'none',
+      minWidth: 0,
+      marginLeft: 'auto',
+      marginRight: 'auto',
+      paddingLeft: 0,
+      paddingRight: 0,
+      boxSizing: 'border-box',
+    }}
+  >          <section className="grid gap-4">
             <div className="grid gap-4">
               <div
                 style={{
@@ -4212,10 +4584,44 @@ onSelect={(item, order) => {
               </div>
             </div>
            
-<div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1em' }}>
-  <div style={{ position: 'relative', width: '8.5em', aspectRatio: '1 / 1', border: '2px solid var(--fg)', borderRadius: '.8em', display: 'grid', placeItems: 'center', overflow: 'hidden', background: 'color-mix(in srgb, var(--bg) 20%, transparent)' }}>
-    <span style={{ position: 'absolute', left: '.45em', top: '.35em', fontSize: '.78em', fontWeight: 700 }}>{read(ids0Row, 'race')}</span>
-    <span>
+<div
+  className="back-profile-layout"
+  style={{
+    display: 'grid',
+    gridTemplateColumns: '8.5em minmax(0, 1fr)',
+    columnGap: '1em',
+    rowGap: '.35em',
+    width: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
+  }}
+>
+  <div className="back-species">
+    <div
+      style={{
+        position: 'relative',
+        width: '8.5em',
+        aspectRatio: '1 / 1',
+        border: '2px solid var(--fg)',
+        borderRadius: '.8em',
+        display: 'grid',
+        placeItems: 'center',
+        overflow: 'hidden',
+        background: 'color-mix(in srgb, var(--bg) 20%, transparent)',
+      }}
+    >
+      <span
+        style={{
+          position: 'absolute',
+          left: '.45em',
+          top: '.35em',
+          fontSize: '.78em',
+          fontWeight: 700,
+        }}
+      >
+        {read(character, 'race')}
+      </span>
+
       {frontRaceImage ? (
         <MaskIcon
           src={frontRaceImage}
@@ -4226,59 +4632,102 @@ onSelect={(item, order) => {
           }}
         />
       ) : null}
-    </span>
+    </div>
   </div>
+
+  <BackProfileDynamic
+    character={character}
+    ids0Row={ids0Row}
+    showHide={showHide}
+    hiddenWhenShowHideZero={hiddenWhenShowHideZero}
+  />
 </div>
-            <div className="grid gap-3 back-fact-list">
-              {[
-                'element_affinity',
-                'age_at_death',
-                'intent',
-                'premeditation',
-                'scars',
-                'cause_of_death',
-                'reason',
-                'weapon_used',
-                'killer',
-                'awareness_of_death',
-                'mood',
-              ]
-                .filter((field) => {
-                  if (showHide === '0' && hiddenWhenShowHideZero.has(field)) {
-                    return false
-                  }
-                  return exists(read(character, field))
-                })
-                .map((field) => (
-                  <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant={field === 'motive' ? 'blurrybox1' : 'slashbox'} />
-                ))}
-            </div>
-          </section>
 
-          <ShowMoreToggle
-            open={openPanels.backTimeline}
-            onToggle={() => setOpenPanels((state) => ({ ...state, backTimeline: !state.backTimeline }))}
-          />
-          {openPanels.backTimeline ? (
-            <div className="grid gap-3">
-              <ClickableDiv onClick={() => setOpenPanels((state) => ({ ...state, backTimeline: false }))} className="mx-auto flex items-center justify-center" ariaLabel="年表を閉じる">
-                <MaskIcon src={SHOWMORE_UP} style={{ width: 48, height: 48, color: 'var(--fg)' }} />
-              </ClickableDiv>
-              {['before_birth','infancy','early_childhood','late_childhood','school_age','adolescence','youth','young_adult','mature_adult','middle_age','late_middle_age','elderly','advanced_age','excess','lacking','bad_point'].map((field) => (
-                <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant="blurrybox4" />
-              ))}
-            </div>
-          ) : null}
-          <div className="grid gap-3">
-            <DbValueLine field="family" character={character} ids0Row={ids0Row} variant="blurrybox2" />
-            <DbValueLine field="background" character={character} ids0Row={ids0Row} variant="blurrybox4" />
-            <DbValueLine field="likes" character={character} ids0Row={ids0Row} variant="blurrybox3" />
-            <DbValueLine field="dislikes" character={character} ids0Row={ids0Row} variant="blurrybox3" />
-            {showHide === '0' && hiddenWhenShowHideZero.has('motive') ? null : <DbValueLine field="motive" character={character} ids0Row={ids0Row} variant="blurrybox1" />}
-          </div>
-        </div>
-      ) : null}
 
+
+{/* かぞく：初期表示 */}
+<div className="grid gap-3">
+  <DbValueLine
+    field="family"
+    character={character}
+    ids0Row={ids0Row}
+    variant="blurrybox2"
+  />
+</div></section>
+
+{/* かぞくのショウモア */}
+<ShowMoreToggle
+  open={openPanels.backTimeline}
+  onToggle={() =>
+    setOpenPanels((state) => ({
+      ...state,
+      backTimeline: !state.backTimeline,
+    }))
+  }
+/>
+
+{openPanels.backTimeline ? (
+  <div className="grid gap-3">
+    <ClickableDiv
+      onClick={() =>
+        setOpenPanels((state) => ({
+          ...state,
+          backTimeline: false,
+        }))
+      }
+      className="mx-auto flex items-center justify-center"
+      ariaLabel="年表を閉じる"
+    >
+      <MaskIcon
+        src={SHOWMORE_UP}
+        style={{ width: 48, height: 48, color: 'var(--fg)' }}
+      />
+    </ClickableDiv>
+
+    {[
+      'background',
+      'before_birth',
+      'infancy',
+      'early_childhood',
+      'late_childhood',
+      'school_age',
+      'adolescence',
+      'youth',
+      'young_adult',
+      'mature_adult',
+      'middle_age',
+      'late_middle_age',
+      'elderly',
+      'advanced_age',
+    ].map((field) => (
+      <DbValueLine
+        key={field}
+        field={field}
+        character={character}
+        ids0Row={ids0Row}
+        variant="blurrybox4"
+      />
+    ))}
+  </div>
+) : null}
+
+{/* すき・きらい */}
+<div className="grid gap-3">
+  <DbValueLine
+    field="likes"
+    character={character}
+    ids0Row={ids0Row}
+    variant="blurrybox3"
+  />
+  <DbValueLine
+    field="dislikes"
+    character={character}
+    ids0Row={ids0Row}
+    variant="blurrybox3"
+  />
+</div>
+</div>
+) : null}
       {view === 'private' ? (
         <div className="grid gap-4" style={{ position: 'relative', zIndex: 2 }}>
           <section className="grid gap-4">
@@ -4311,7 +4760,6 @@ onSelect={(item, order) => {
               'hobbies',
               'self_rating',
               'reputation',
-              'motive',
               'memo',
             ]
             .filter((field) => read(character, field))
@@ -4388,15 +4836,195 @@ onSelect={(item, order) => {
       </div> : null}
       */}
 
-      {speech ? <SpeechBubble source={read(ids0Row, speech.key) || speech.key} text={speech.text} /> : null}
+      {!commentDismissed ? (
+        <div
+          ref={commentBoxRef}
+          style={{
+            position: 'fixed',
+            left: '18px',
+            bottom: '20px',
+            zIndex: 1200,
+          }}
+        >
+          {!commentOpen ? (
+            <button
+              type="button"
+              aria-label="コメントを書く"
+              onClick={() => {
+                setCommentDraft(commentInitialText)
+                setCommentEditing(false)
+                setCommentOpen(true)
+              }}
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: '50%',
+                background: '#fff',
+                border: '2px solid var(--fg)',
+                color: 'var(--fg)',
+                cursor: 'pointer',
+                position: 'relative',
+              }}
+            >
+              <span
+                style={{
+                  position: 'absolute',
+                  right: -5,
+                  bottom: 0,
+                  width: 13,
+                  height: 13,
+                  background: '#fff',
+                  borderRight: '2px solid var(--fg)',
+                  borderBottom: '2px solid var(--fg)',
+                  transform: 'skew(20deg) rotate(18deg)',
+                }}
+              />
+            </button>
+          ) : (
+            <div
+              style={{
+                position: 'relative',
+                width: 'min(78vw, 340px)',
+                minHeight: 170,
+                padding: '22px 16px 14px',
+                boxSizing: 'border-box',
+                background: '#fff',
+                border: '2px solid var(--fg)',
+                borderRadius: 18,
+                color: '#000',
+              }}
+            >
+              <button
+                type="button"
+                aria-label="コメント欄を閉じる"
+                onClick={() => {
+                  closeComment()
+                  setCommentDismissed(true)
+                }}
+                style={{
+                  position: 'absolute',
+                  top: -17,
+                  right: -17,
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  background: '#fff',
+                  color: 'var(--fg)',
+                  border: '2px solid var(--fg)',
+                  fontSize: 23,
+                  lineHeight: 1,
+                  cursor: 'pointer',
+                }}
+              >
+                ×
+              </button>
+
+              {!commentEditing ? (
+                <div
+                  style={{
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                    fontSize: 15,
+                    lineHeight: 1.8,
+                  }}
+                >
+                  <div>{`#${suggestedAlias}`}</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCommentDraft(`#${suggestedAlias}\n`)
+                      setCommentEditing(true)
+                    }}
+                    style={{
+                      padding: 0,
+                      border: 0,
+                      background: 'transparent',
+                      color: 'rgba(0,0,0,.5)',
+                      font: 'inherit',
+                      cursor: 'text',
+                    }}
+                  >
+                    コメントはこちら
+                  </button>
+                </div>
+              ) : (
+                <textarea
+                  autoFocus
+                  value={commentDraft}
+                  onChange={(event) => setCommentDraft(event.target.value)}
+                  placeholder="コメントを入力"
+                  maxLength={1000}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    minHeight: 92,
+                    resize: 'vertical',
+                    padding: 0,
+                    border: 0,
+                    outline: 'none',
+                    background: 'transparent',
+                    color: '#000',
+                    font: 'inherit',
+                    fontSize: 15,
+                    lineHeight: 1.7,
+                    boxSizing: 'border-box',
+                  }}
+                />
+              )}
+
+              {commentEditing ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginTop: 8,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 12,
+                      color: commentLength > 140 ? '#d00' : '#666',
+                    }}
+                  >
+                    残り {140 - commentLength} 文字
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={!commentBody || commentLength > 140 || commentSending}
+                    onClick={sendCharacterComment}
+                    aria-label="コメントを送信"
+                    style={{
+                      width: 38,
+                      height: 38,
+                      border: 0,
+                      borderRadius: '50%',
+                      background: 'transparent',
+                      color: 'var(--fg)',
+                      fontSize: 27,
+                      cursor: commentLength > 140 || !commentBody ? 'not-allowed' : 'pointer',
+                      opacity: commentLength > 140 || !commentBody ? 0.3 : 1,
+                    }}
+                  >
+                    {commentSending ? '…' : '➤'}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      ) : null}
+
       {selectedGallerySrc ? (
 <GalleryLightbox
   src={selectedGallerySrc}
   onClose={() => setSelectedGallery(null)}
 backdropColor={view === 'front' ? colorV : view === 'back' ? color : '#ffffff'}
 arrowColor={color}
+characterColor={color}
   characterIcons={selectedGalleryIcons}
-onNavigate={(direction) => {
+  onNavigate={(direction) => {
   if (!selectedGalleryOrder.length) return
 
   const current = selectedGalleryIndex >= 0 ? selectedGalleryIndex : 0

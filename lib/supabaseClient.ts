@@ -1,7 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { normalizeAssetPaths } from './assetPath'
-
+import { supabase as commentSupabase } from '@/lib/supabaseClient'
 const supabaseUrl = 'https://pzrdpwkoewnlwzgzpglv.supabase.co'
 
 // 今まで使っていた anon key をそのまま使用

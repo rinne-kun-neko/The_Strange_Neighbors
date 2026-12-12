@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { toAssetUrl } from '../lib/assetPath'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 
 
 type CharacterRow = {
@@ -219,7 +220,13 @@ href={`/characters/${character.suggested_alias}?loadingColor=${encodeURIComponen
             </Link>
             <span>ギャラリー</span>
             <span>用語リスト</span>
-            <span>チャット</span>
+            <Link
+  href="/chat"
+  className="top-menu__character-list"
+  onClick={() => setMenuOpen(false)}
+>
+  チャット
+</Link>
           </nav>
         </div>
       ) : null}
