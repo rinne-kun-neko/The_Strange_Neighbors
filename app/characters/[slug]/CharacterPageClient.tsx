@@ -211,12 +211,8 @@ function firstText(row: Row, keys: string[]) {
   }
   return ''
 }
-
-function buildOriginHref(origin: string) {// 親の値探し
-  if (!origin) return ''
-  if (origin.startsWith('http://') || origin.startsWith('https://')) return origin
-  if (origin.startsWith('/')) return origin
-  return `/${origin}`
+function buildOriginHref(origin: string) {
+  return `/characters/${origin}`
 }
 
 function MaskIcon({
@@ -300,6 +296,7 @@ function SectionToggle({
   children,
   allowOverflow = false,
   toggleBehind = false,
+  hasContent = true,
 }: {
   label?: string
   icon?: string
@@ -309,14 +306,18 @@ function SectionToggle({
   children: ReactNode
   allowOverflow?: boolean
   toggleBehind?: boolean
+  hasContent?: boolean
 }) {
-  return (
+  const isOpen = hasContent && open
+    return (
     <section
       className="grid gap-2"
-      style={{
-        width: '100%',
-        color: 'var(--fg)',
-      }}
+style={{
+  width: '100%',
+  color: 'var(--fg)',
+  marginTop: '0px',
+  marginBottom: '22px',
+}}
     >
 
 <div
@@ -345,44 +346,45 @@ function SectionToggle({
   >
     {side === 'left' ? (
       <>
-        <ClickableDiv
-          onClick={onToggle}
-          ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-          style={{
-            width: '1.15em',
-            height: '1.15em',
-            display: 'grid',
-            placeItems: 'center',
-            background: 'transparent',
-            border: 0,
-            position: 'relative',
-            zIndex: 10000,
-            cursor: 'pointer',
-          }}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              display: 'block',
-              width: '1.15em',
-              height: '1.15em',
-              backgroundColor: 'var(--fg)',
-              WebkitMaskImage: "url('/triangle.png')",
-              maskImage: "url('/triangle.png')",
-              WebkitMaskRepeat: 'no-repeat',
-              maskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
-              maskPosition: 'center',
-              WebkitMaskSize: 'contain',
-              maskSize: 'contain',
-              transition: 'transform 300ms ease',
-              transform: open
-                ? 'translateX(0) scaleX(-1)'
-                : 'translateX(-0.2em)',
-            }}
-          />
-        </ClickableDiv>
-
+{hasContent && (
+  <ClickableDiv
+    onClick={onToggle}
+    ariaLabel={isOpen ? 'セクションを閉じる' : 'セクションを開く'}
+    style={{
+      width: '1.15em',
+      height: '1.15em',
+      display: 'grid',
+      placeItems: 'center',
+      background: 'transparent',
+      border: 0,
+      position: 'relative',
+      zIndex: 10000,
+      cursor: 'pointer',
+    }}
+  >
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'block',
+        width: '1.15em',
+        height: '1.15em',
+        backgroundColor: 'var(--fg)',
+        WebkitMaskImage: "url('/triangle.png')",
+        maskImage: "url('/triangle.png')",
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        transition: 'transform 300ms ease',
+        transform: isOpen
+          ? 'translateX(0) scaleX(-1)'
+          : 'translateX(-0.2em)',
+      }}
+    />
+  </ClickableDiv>
+)}
         {label ? (
           <span className="tracking-[0.08em]">{label}</span>
         ) : null}
@@ -393,43 +395,45 @@ function SectionToggle({
           <span className="tracking-[0.08em]">{label}</span>
         ) : null}
 
-        <ClickableDiv
-          onClick={onToggle}
-          ariaLabel={open ? 'セクションを閉じる' : 'セクションを開く'}
-          style={{
-            width: '1.15em',
-            height: '1.15em',
-            display: 'grid',
-            placeItems: 'center',
-            background: 'transparent',
-            border: 0,
-            position: 'relative',
-            zIndex: 10000,
-            cursor: 'pointer',
-          }}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              display: 'block',
-              width: '1.15em',
-              height: '1.15em',
-              backgroundColor: 'var(--fg)',
-              WebkitMaskImage: "url('/triangle.png')",
-              maskImage: "url('/triangle.png')",
-              WebkitMaskRepeat: 'no-repeat',
-              maskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
-              maskPosition: 'center',
-              WebkitMaskSize: 'contain',
-              maskSize: 'contain',
-              transition: 'transform 300ms ease',
-              transform: open
-                ? 'translateX(0)'
-                : 'translateX(0.2em) scaleX(-1)',
-            }}
-          />
-        </ClickableDiv>
+{hasContent && (
+  <ClickableDiv
+    onClick={onToggle}
+    ariaLabel={isOpen ? 'セクションを閉じる' : 'セクションを開く'}
+    style={{
+      width: '1.15em',
+      height: '1.15em',
+      display: 'grid',
+      placeItems: 'center',
+      background: 'transparent',
+      border: 0,
+      position: 'relative',
+      zIndex: 10000,
+      cursor: 'pointer',
+    }}
+  >
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'block',
+        width: '1.15em',
+        height: '1.15em',
+        backgroundColor: 'var(--fg)',
+        WebkitMaskImage: "url('/triangle.png')",
+        maskImage: "url('/triangle.png')",
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        transition: 'transform 300ms ease',
+        transform: isOpen
+          ? 'translateX(0) scaleX(-1)'
+          : 'translateX(-0.2em)',
+      }}
+    />
+  </ClickableDiv>
+)}
       </>
     )}
   </div>
@@ -438,19 +442,19 @@ function SectionToggle({
       <div
         className="grid overflow-hidden"
         style={{
-          gridTemplateRows: open ? '1fr' : '0fr',
-          opacity: open ? 1 : 0,
-          transform: open ? 'translateX(0)' : `translateX(${side === 'left' ? '-1.5em' : '1.5em'})`,
-          transition: 'grid-template-rows 500ms ease-out, opacity 350ms ease-out, transform 500ms ease-out',
+          gridTemplateRows: isOpen ? '1fr' : '0fr',
+          opacity: isOpen ? 1 : 0,
+transform: 'translateX(0)',
+transition: 'grid-template-rows 500ms ease-out, opacity 350ms ease-out',
           position: 'relative',
           zIndex: 1,
-          overflow: open && allowOverflow ? 'visible' : 'hidden',
+          overflow: isOpen && allowOverflow ? 'visible' : 'hidden',
         }}
       >
         
         <div
           className="min-h-0"
-          style={{ overflow: open && allowOverflow ? 'visible' : 'hidden' }}
+          style={{ overflow: isOpen && allowOverflow ? 'visible' : 'hidden' }}
         >
           <div className="grid gap-2">
             {children}
@@ -458,7 +462,7 @@ function SectionToggle({
           
         </div>
       </div>
-         {!open && <div style={{ height: '8vh' }} />}
+         {!isOpen && <div style={{ height: '8vh' }} />}
     </section>
   )
 }
@@ -531,6 +535,9 @@ function NameSwap({
   origin?: string
   underlineUnits?: 10 | 11
 }) {
+  const displayAlias = alias.replace(/\s+[2-6]$/, '')
+  const displaySuggestedAlias = suggestedAlias.replace(/_[1-6]$/, '')
+
   const [nameAnimationPhase, setNameAnimationPhase] = useState<
     'idle' | 'start' | 'end'
   >('idle')
@@ -693,27 +700,32 @@ function NameSwap({
     }
 
     return () => observer.disconnect()
-  }, [suggestedAlias, underlineUnits])
+  }, [displaySuggestedAlias, underlineUnits])
 
   const hasTempSurname = Boolean(tempSurname)
   const hasGivenName = Boolean(givenName)
 
-  const tempSurnameDisplay = origin ? (
-    <a
-      href={buildOriginHref(origin)}
-      style={{
-        color: 'inherit',
-        textDecoration: 'underline',
-        textUnderlineOffset: '0.12em',
-      }}
-    >
-      {tempSurname}
-    </a>
-  ) : (
-    tempSurname
-  )
+const tempSurnameDisplay = origin ? (
+  <Link
+    href={buildOriginHref(origin)}
+    style={{
+      color: 'inherit',
+      textUnderlineOffset: '0.12em',
+      pointerEvents: 'auto',
+      position: 'relative',
+      zIndex: 3,
+    }}
+    onClick={(event) => {
+      event.stopPropagation()
+    }}
+  >
+    {tempSurname}
+  </Link>
+) : (
+  tempSurname
+)
 
-  const surnameAndAlias = hasTempSurname && !hasGivenName
+const surnameAndAlias = hasTempSurname && !hasGivenName
   const givenNameOnly = !hasTempSurname && hasGivenName
   const fullTempName = hasTempSurname && hasGivenName
   const aliasOnlyBack = !hasTempSurname && !hasGivenName
@@ -938,7 +950,7 @@ function NameSwap({
             whiteSpace: 'nowrap',
           }}
         >
-          {alias}
+{displayAlias}
         </span>
       </div>
     </div>
@@ -953,7 +965,7 @@ function NameSwap({
         overflow: 'hidden',
       }}
     >
-      {alias}
+{displayAlias}
     </div>
   ) : (
     <div
@@ -966,7 +978,7 @@ function NameSwap({
         overflow: 'hidden',
       }}
     >
-      {givenName || alias}
+{givenName || displayAlias}
     </div>
   )
 
@@ -1174,7 +1186,7 @@ function NameSwap({
                       overflow: 'hidden',
                     }}
                   >
-                    {alias}
+{displayAlias}
                   </div>
                 </div>
               </div>
@@ -1201,19 +1213,18 @@ function NameSwap({
                     left: suggestedAliasLeft,
                     right: 'auto',
                     bottom: '-0.38em',
-                    color: 'var(--fg)',
                     fontFamily: 'Georgia, "Yu Mincho", serif',
                     fontSize: '0.94em',
                     fontWeight: 700,
                     fontStyle: 'italic',
                     lineHeight: 1,
                     whiteSpace: 'nowrap',
-                    WebkitTextStroke:
-                      '2px color-mix(in srgb, var(--bg) 50%, transparent)',
-                    paintOrder: 'stroke fill',
+color: 'var(--bg)',
+WebkitTextStroke: '2px var(--fg)',
+paintOrder: 'stroke fill',
                   }}
                 >
-                  {suggestedAlias}
+{displaySuggestedAlias}
                 </span>
               ) : null}
             </div>
@@ -1484,9 +1495,9 @@ if (variant === 'backMotive') {
   )
 }
 
+
 type BackProfileField = {
   field: string
-  type: 'A' | 'B'
 }
 
 function BackProfileDynamic({
@@ -1500,20 +1511,28 @@ function BackProfileDynamic({
   showHide: string
   hiddenWhenShowHideZero: Set<string>
 }) {
-  const [multiline, setMultiline] = useState<Record<string, boolean>>({})
+  const [wideFields, setWideFields] = useState<string[]>([])
+  const [fourthRowMultiline, setFourthRowMultiline] = useState<Record<string, boolean>>({})
+const [laterRows, setLaterRows] = useState<BackProfileField[][]>([])
+const [laterWidths, setLaterWidths] = useState<Record<string, number>>({})
+const [laterSingleHalfFields, setLaterSingleHalfFields] = useState<string[]>([])
+
+const rightRef = useRef<HTMLDivElement | null>(null)
+const measureRootRef = useRef<HTMLDivElement | null>(null)
+const measureRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   const fields: BackProfileField[] = [
-    { field: 'age_at_death', type: 'A' },
-    { field: 'element_affinity', type: 'A' },
-    { field: 'awareness_of_death', type: 'A' },
-    { field: 'mood', type: 'B' },
-    { field: 'scars', type: 'B' },
-    { field: 'intent', type: 'A' },
-    { field: 'premeditation', type: 'A' },
-    { field: 'killer', type: 'B' },
-    { field: 'cause_of_death', type: 'B' },
-    { field: 'weapon_used', type: 'B' },
-    { field: 'reason', type: 'B' },
+    { field: 'age_at_death' },
+    { field: 'element_affinity' },
+    { field: 'awareness_of_death' },
+    { field: 'mood' },
+    { field: 'scars' },
+    { field: 'intent' },
+    { field: 'premeditation' },
+    { field: 'killer' },
+    { field: 'cause_of_death' },
+    { field: 'weapon_used' },
+    { field: 'reason' },
   ]
 
   const visibleFields = fields.filter(({ field }) =>
@@ -1522,132 +1541,309 @@ function BackProfileDynamic({
     Boolean(read(ids0Row, field))
   )
 
-  const topRows: BackProfileField[][] = []
-  let currentTopRow: BackProfileField[] = []
-  let index = 0
+  const valueSignature = visibleFields
+    .map(({ field }) => `${field}:${String(read(character, field))}`)
+    .join('|')
 
-  while (index < visibleFields.length && topRows.length < 4) {
-    const item = visibleFields[index]
-    const isWide = item.type === 'B' || multiline[item.field]
 
-        if (
-      multiline[item.field] &&
-      topRows.length === 3 &&
-      currentTopRow.length === 0
-    ) {
-      break
-    }
+// 項目箱の自然幅と、種族右側のマージンを除いた幅を比較する
+useEffect(() => {
+  const measureRoot = measureRootRef.current
+  const right = rightRef.current
 
-    if (isWide) {
-      if (currentTopRow.length) {
-        topRows.push(currentTopRow)
-        currentTopRow = []
-        if (topRows.length >= 4) break
-      }
+  if (!measureRoot || !right) return
 
-      topRows.push([item])
-      index++
-    } else {
-      currentTopRow.push(item)
-      index++
+  const updateWideFields = () => {
+    // clientWidth はマージンを含まない
+    const availableWidth = right.clientWidth
+    if (!availableWidth) return
 
-      if (currentTopRow.length === 2) {
-        topRows.push(currentTopRow)
-        currentTopRow = []
-      }
-    }
-  }
+    const halfWidth = availableWidth * 0.5
 
-  if (currentTopRow.length && topRows.length < 4) {
-    topRows.push(currentTopRow)
-  }
+    const nextWideFields = visibleFields
+      .filter(({ field }) => {
+        const element = measureRefs.current[field]
+        if (!element) return false
 
-  const laterRows: BackProfileField[][] = []
-  let currentLaterRow: BackProfileField[] = []
-  let used = 0
+        const naturalWidth = element.getBoundingClientRect().width
 
-  for (; index < visibleFields.length; index++) {
-    const item = visibleFields[index]
-    const width = item.type === 'B' || multiline[item.field] ? 3 : 2
+        return naturalWidth > halfWidth
+      })
+      .map(({ field }) => field)
 
-    if (used + width > 7) {
-      if (currentLaterRow.length) laterRows.push(currentLaterRow)
-      currentLaterRow = []
-      used = 0
-    }
-
-    currentLaterRow.push(item)
-    used += width
-  }
-
-  if (currentLaterRow.length) laterRows.push(currentLaterRow)
-
-  const renderField = (item: BackProfileField) => {
-    const variant =
-      item.field === 'mood'
-        ? 'backRecognition'
-        : item.field === 'scars' || item.field === 'reason'
-          ? 'backWide'
-          : 'profileAuto'
-
-    return (
-      <DbValueLine
-        key={item.field}
-        field={item.field}
-        character={character}
-        ids0Row={ids0Row}
-        variant={variant}
-        onMultiline={(value) =>
-setMultiline((previous) =>
-  value && !previous[item.field]
-    ? { ...previous, [item.field]: true }
-    : previous
-)
-        }
-      />
+    setWideFields((previous) =>
+      previous.join('|') === nextWideFields.join('|')
+        ? previous
+        : nextWideFields
     )
   }
 
+  updateWideFields()
+
+  const observer = new ResizeObserver(updateWideFields)
+  observer.observe(right)
+
+  document.fonts?.ready.then(updateWideFields)
+
+  return () => observer.disconnect()
+}, [valueSignature])
+
+// 2幅項目を含めて、種族の右側に順番どおり配置する
+const topFields: BackProfileField[] = []
+const remainingFields: BackProfileField[] = []
+
+// まず自然幅で1マス・2マスを決め、最大4段分の仮配置を作る
+const candidateFields: {
+  item: BackProfileField
+  startCell: number
+  span: number
+}[] = []
+
+let candidateUsedCells = 0
+let candidateOverflowStarted = false
+
+visibleFields.forEach((item) => {
+  const span = wideFields.includes(item.field) ? 2 : 1
+
+  const startCell =
+    span === 2 && candidateUsedCells % 2 === 1
+      ? candidateUsedCells + 1
+      : candidateUsedCells
+
+  if (
+    !candidateOverflowStarted &&
+    startCell + span <= 8
+  ) {
+    candidateFields.push({ item, startCell, span })
+    candidateUsedCells = startCell + span
+  } else {
+    candidateOverflowStarted = true
+  }
+})
+
+// 1〜3段目に実際の改行項目があれば、種族右側は3段まで
+const hasMultilineInFirstThreeRows = candidateFields.some(
+  ({ item, startCell }) =>
+    startCell < 6 &&
+    fourthRowMultiline[item.field] === true
+)
+
+const maxCells = hasMultilineInFirstThreeRows ? 6 : 8
+
+// 仮配置を確定する
+let overflowStarted = false
+
+candidateFields.forEach(({ item, startCell, span }) => {
+  // 4段目の2マス項目は、実際に改行した場合だけ種族下へ送る
+  const fourthRowWrapped =
+    startCell >= 6 &&
+    span === 2 &&
+    fourthRowMultiline[item.field] === true
+
+  if (
+    !overflowStarted &&
+    startCell + span <= maxCells &&
+    !fourthRowWrapped
+  ) {
+    topFields.push(item)
+  } else {
+    overflowStarted = true
+    remainingFields.push(item)
+  }
+})
+
+// 8マスの仮配置にも入らなかった項目を種族下へ送る
+let skippedCandidateCount = candidateFields.length
+
+visibleFields.slice(skippedCandidateCount).forEach((item) => {
+  remainingFields.push(item)
+})
+
+const remainingSignature = remainingFields
+  .map(({ field }) => field)
+  .join('|')
+
+const renderField = (
+  item: BackProfileField,
+  onMultiline?: (multiline: boolean) => void
+) => (
+  <DbValueLine
+    key={item.field}
+    field={item.field}
+    character={character}
+    ids0Row={ids0Row}
+    variant="profileAuto"
+    onMultiline={onMultiline}
+  />
+)
+
+  // 種族の下に回った項目は、実際の箱幅で最大3項目ずつ配置する
+  useEffect(() => {
+    const measureRoot = measureRootRef.current
+    const layout = measureRoot?.closest(
+      '.back-profile-layout'
+    ) as HTMLElement | null
+
+    if (!measureRoot || !layout) return
+
+    const updateRows = () => {
+      const availableWidth = layout.clientWidth
+      if (!availableWidth) return
+
+      const fontSize = parseFloat(
+        getComputedStyle(layout).fontSize || '16'
+      )
+      const gap = fontSize * 0.35
+
+      const nextRows: BackProfileField[][] = []
+      const nextWidths: Record<string, number> = {}
+      let currentRow: BackProfileField[] = []
+      let usedWidth = 0
+
+      remainingFields.forEach((item) => {
+        const element = measureRefs.current[item.field]
+        if (!element) return
+
+        const itemWidth = Math.min(
+          element.getBoundingClientRect().width,
+          availableWidth
+        )
+        nextWidths[item.field] = itemWidth
+
+        const nextWidth =
+          currentRow.length > 0
+            ? usedWidth + gap + itemWidth
+            : itemWidth
+
+        if (
+          currentRow.length >= 3 ||
+          nextWidth > availableWidth
+        ) {
+          if (currentRow.length) {
+            nextRows.push(currentRow)
+          }
+          currentRow = []
+          usedWidth = 0
+        }
+
+        if (currentRow.length > 0) {
+          usedWidth += gap
+        }
+
+        currentRow.push(item)
+        usedWidth += itemWidth
+      })
+
+      if (currentRow.length) {
+        nextRows.push(currentRow)
+      }
+
+      const nextSingleHalfFields = nextRows
+  .filter(
+    (row) =>
+      row.length === 1 &&
+      nextWidths[row[0].field] <= availableWidth * 0.5
+  )
+  .map((row) => row[0].field)
+
+setLaterSingleHalfFields((previous) =>
+  previous.join('|') === nextSingleHalfFields.join('|')
+    ? previous
+    : nextSingleHalfFields
+)
+
+      setLaterRows((previous) => {
+        const previousKey = previous
+          .map((row) => row.map((item) => item.field).join(','))
+          .join('|')
+
+        const nextKey = nextRows
+          .map((row) => row.map((item) => item.field).join(','))
+          .join('|')
+
+        return previousKey === nextKey ? previous : nextRows
+      })
+
+      setLaterWidths((previous) => {
+  const same = Object.keys(nextWidths).every(
+    (field) => previous[field] === nextWidths[field]
+  )
+  return same ? previous : nextWidths
+})
+    }
+
+    updateRows()
+
+    const observer = new ResizeObserver(updateRows)
+    observer.observe(layout)
+
+    return () => observer.disconnect()
+  }, [remainingSignature])
+
   return (
     <>
-      <div className="back-profile-right">
-        {topRows.map((row, rowIndex) => (
-          <div className="back-profile-top-row" key={`top-${rowIndex}`}>
-            {row.map((item) => (
-              <div
-                key={item.field}
-                className="back-profile-dynamic-cell"
-                style={{
-                  gridColumn:
-                    item.type === 'B' || multiline[item.field]
-                      ? '1 / -1'
-                      : 'span 1',
-                }}
-              >
-                {renderField(item)}
-              </div>
-            ))}
-          </div>
-        ))}
+<div className="back-profile-right" ref={rightRef}>
+  {topFields.map((item) => {
+    const span = wideFields.includes(item.field) ? 2 : 1
+
+          return (
+            <div
+              className={`back-profile-dynamic-cell${span === 2 ? ' back-profile-dynamic-cell--wide' : ''}`}
+              key={item.field}
+            >
+{renderField(item, (multiline) => {
+  setFourthRowMultiline((previous) =>
+    previous[item.field] === multiline
+      ? previous
+      : { ...previous, [item.field]: multiline }
+  )
+})}
+            </div>
+          )
+        })}
       </div>
 
       {laterRows.map((row, rowIndex) => (
-        <div className="back-profile-later-row" key={`later-${rowIndex}`}>
-          {row.map((item) => {
-            const width =
-              item.type === 'B' || multiline[item.field] ? 3 : 2
-
-            return (
-              <div
-                key={item.field}
-                className="back-profile-dynamic-cell"
-style={{ flex: `$DIL1 1 0`, minWidth: 0 }}              >
-                {renderField(item)}
-              </div>
-            )
-          })}
-        </div>
+        <div
+          className="back-profile-later-row"
+          key={`later-${rowIndex}`}
+        >
+{row.map((item) => (
+  <div
+    key={item.field}
+    className="back-profile-dynamic-cell"
+style={{
+  flexGrow: laterSingleHalfFields.includes(item.field)
+    ? 0
+    : laterWidths[item.field] ?? 1,
+  flexBasis: laterSingleHalfFields.includes(item.field)
+    ? '50%'
+    : 0,
+}}
+  >
+    {renderField(item)}
+  </div>
+))}        </div>
       ))}
+
+      {/* 横幅測定用。画面には表示しない */}
+      <div
+        ref={measureRootRef}
+        className="back-profile-measure"
+        aria-hidden="true"
+      >
+       {visibleFields.map((item) => (
+          <div
+            key={item.field}
+            ref={(element) => {
+              measureRefs.current[item.field] = element
+            }}
+            className="back-profile-measure-cell"
+          >
+{renderField(item)}
+          </div>
+        ))}
+      </div>
 
       {!(showHide === '0' && hiddenWhenShowHideZero.has('motive')) &&
         read(character, 'motive') &&
@@ -1664,6 +1860,7 @@ style={{ flex: `$DIL1 1 0`, minWidth: 0 }}              >
     </>
   )
 }
+
 
 function PersonalityUnderlineLines({
   character,
@@ -2350,6 +2547,7 @@ function galleryCharacterIcons(item: GalleryRow | null) {
   }).filter(Boolean)
 }
 
+
 function GalleryLightbox({
   src,
   onClose,
@@ -2372,32 +2570,70 @@ function GalleryLightbox({
   const [pinching, setPinching] = useState(false)
   const [scale, setScale] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
-  const [transformOrigin, setTransformOrigin] = useState('50% 50%')
+
+  const imageRef = useRef<HTMLImageElement | null>(null)
+  const scaleRef = useRef(1)
+  const offsetRef = useRef({ x: 0, y: 0 })
   const closeTimerRef = useRef<number | null>(null)
 
-  const pointersRef = useRef(new Map<number, { x: number; y: number }>())
+  const pointersRef = useRef(
+    new Map<number, { x: number; y: number }>(),
+  )
+
   const pinchStartRef = useRef<{
     distance: number
     scale: number
+    offset: { x: number; y: number }
+    imagePoint: { x: number; y: number }
+    baseCenter: { x: number; y: number }
   } | null>(null)
-  const tapStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
+
+  const tapStartRef = useRef<{
+    x: number
+    y: number
+    lastX: number
+    lastY: number
+    time: number
+  } | null>(null)
+
+  const suppressBackdropClickRef = useRef(false)
+  const gestureMovedRef = useRef(false)
+
+  const clampScale = (value: number) =>
+    Math.min(5, Math.max(1, value))
+
+  const updateTransform = (
+    nextScale: number,
+    nextOffset: { x: number; y: number },
+  ) => {
+    const safeScale = clampScale(nextScale)
+    const safeOffset =
+      safeScale <= 1
+        ? { x: 0, y: 0 }
+        : nextOffset
+
+    scaleRef.current = safeScale
+    offsetRef.current = safeOffset
+
+    setScale(safeScale)
+    setOffset(safeOffset)
+  }
 
   useEffect(() => {
-    const mountFrame = window.requestAnimationFrame(() => {
+    const frame = window.requestAnimationFrame(() => {
       setMounted(true)
       window.requestAnimationFrame(() => setVisible(true))
     })
 
     return () => {
-      window.cancelAnimationFrame(mountFrame)
-      if (closeTimerRef.current) {
+      window.cancelAnimationFrame(frame)
+      if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current)
-        closeTimerRef.current = null
       }
     }
   }, [])
 
-    // 拡大画像を開いている間はサイト本体をスクロールさせない
+  // 拡大画像を開いている間はサイト本体をスクロールさせない
   useEffect(() => {
     const html = document.documentElement
     const body = document.body
@@ -2427,45 +2663,105 @@ function GalleryLightbox({
       body.style.paddingRight = previousBodyPaddingRight
     }
   }, [])
+
   useEffect(() => {
-  setScale(1)
-  setOffset({ x: 0, y: 0 })
-  setTransformOrigin('50% 50%')
-}, [src])
+    updateTransform(1, { x: 0, y: 0 })
+    pointersRef.current.clear()
+    pinchStartRef.current = null
+    tapStartRef.current = null
+  }, [src])
 
   const closeWithTransition = () => {
-    if (closeTimerRef.current) return
+    if (closeTimerRef.current !== null) return
+
     setVisible(false)
+
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null
       onClose()
     }, 180)
   }
 
-  const clampScale = (value: number) =>
-    Math.min(5, Math.max(0.5, value))
+  // 画像の現在の中心位置を取得
+  const getImageBaseCenter = () => {
+    const image = imageRef.current
+    if (!image) {
+      return {
+        x: window.innerWidth / 2,
+        y: window.innerHeight / 2,
+      }
+    }
 
-  const resetPosition = (nextScale: number) => {
-    if (nextScale <= 1) {
-      setOffset({ x: 0, y: 0 })
+    const rect = image.getBoundingClientRect()
+    const currentOffset = offsetRef.current
+
+    return {
+      x: rect.left + rect.width / 2 - currentOffset.x,
+      y: rect.top + rect.height / 2 - currentOffset.y,
     }
   }
 
-  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    const rect = event.currentTarget.getBoundingClientRect()
-    setTransformOrigin(`${((event.clientX - rect.left) / Math.max(rect.width,1)) * 100}% ${((event.clientY - rect.top) / Math.max(rect.height,1)) * 100}%`)
+  // 指定位置を中心に拡大・縮小
+  const zoomAt = (
+    nextScale: number,
+    pointX: number,
+    pointY: number,
+  ) => {
+    const currentScale = scaleRef.current
+    const safeScale = clampScale(nextScale)
 
-    const nextScale = clampScale(
-      scale * (event.deltaY > 0 ? 0.9 : 1.1),
-    )
+    if (safeScale <= 1) {
+      updateTransform(1, { x: 0, y: 0 })
+      return
+    }
 
-    setScale(nextScale)
-    resetPosition(nextScale)
+    const center = getImageBaseCenter()
+    const currentOffset = offsetRef.current
+
+    const imagePointX =
+      (pointX - center.x - currentOffset.x) / currentScale
+    const imagePointY =
+      (pointY - center.y - currentOffset.y) / currentScale
+
+    const nextOffset = {
+      x: pointX - center.x - imagePointX * safeScale,
+      y: pointY - center.y - imagePointY * safeScale,
+    }
+
+    updateTransform(safeScale, nextOffset)
   }
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  // PC：マウスカーソルの位置を中心に拡大
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    event.preventDefault()
+
+    const factor = event.deltaY > 0 ? 0.9 : 1.1
+
+    zoomAt(
+      scaleRef.current * factor,
+      event.clientX,
+      event.clientY,
+    )
+  }
+
+  const handlePointerDown = (
+    event: React.PointerEvent<HTMLDivElement>,
+  ) => {
     event.currentTarget.setPointerCapture(event.pointerId)
+
+    const image = imageRef.current
+    if (image) {
+      const rect = image.getBoundingClientRect()
+
+      if (
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+      ) {
+        suppressBackdropClickRef.current = true
+      }
+    }
 
     pointersRef.current.set(event.pointerId, {
       x: event.clientX,
@@ -2473,31 +2769,57 @@ function GalleryLightbox({
     })
 
     if (pointersRef.current.size === 1) {
-      const rect = event.currentTarget.getBoundingClientRect()
-      setTransformOrigin(`${((event.clientX - rect.left) / Math.max(rect.width, 1)) * 100}% ${((event.clientY - rect.top) / Math.max(rect.height, 1)) * 100}%`)
       tapStartRef.current = {
         x: event.clientX,
         y: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
         time: Date.now(),
       }
+
+      gestureMovedRef.current = false
     }
 
+    // 2本指操作の開始
     if (pointersRef.current.size === 2) {
       const points = [...pointersRef.current.values()]
+
+      const midpoint = {
+        x: (points[0].x + points[1].x) / 2,
+        y: (points[0].y + points[1].y) / 2,
+      }
+
       const dx = points[0].x - points[1].x
       const dy = points[0].y - points[1].y
 
+      const currentScale = scaleRef.current
+      const currentOffset = offsetRef.current
+      const baseCenter = getImageBaseCenter()
+
       pinchStartRef.current = {
-        distance: Math.hypot(dx, dy),
-        scale,
+        distance: Math.max(1, Math.hypot(dx, dy)),
+        scale: currentScale,
+        offset: { ...currentOffset },
+        imagePoint: {
+          x:
+            (midpoint.x - baseCenter.x - currentOffset.x) /
+            currentScale,
+          y:
+            (midpoint.y - baseCenter.y - currentOffset.y) /
+            currentScale,
+        },
+        baseCenter,
       }
-      setPinching(true)
 
       tapStartRef.current = null
+      gestureMovedRef.current = true
+      setPinching(true)
     }
   }
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (
+    event: React.PointerEvent<HTMLDivElement>,
+  ) => {
     if (!pointersRef.current.has(event.pointerId)) return
 
     pointersRef.current.set(event.pointerId, {
@@ -2505,41 +2827,80 @@ function GalleryLightbox({
       y: event.clientY,
     })
 
-    if (pointersRef.current.size === 2 && pinchStartRef.current) {
+    // 2本指：ピンチ拡大・縮小
+    if (
+      pointersRef.current.size === 2 &&
+      pinchStartRef.current
+    ) {
       event.preventDefault()
+
       const points = [...pointersRef.current.values()]
+
       const dx = points[0].x - points[1].x
       const dy = points[0].y - points[1].y
       const distance = Math.hypot(dx, dy)
 
+      const midpoint = {
+        x: (points[0].x + points[1].x) / 2,
+        y: (points[0].y + points[1].y) / 2,
+      }
+
+      const start = pinchStartRef.current
+
       const nextScale = clampScale(
-        pinchStartRef.current.scale *
-          (distance / Math.max(pinchStartRef.current.distance, 1)),
+        start.scale * (distance / start.distance),
       )
 
-      setScale(nextScale)
+      if (nextScale <= 1) {
+        updateTransform(1, { x: 0, y: 0 })
+        return
+      }
+
+      // ピンチ中も指の間の画像位置を維持する
+      const nextOffset = {
+        x:
+          midpoint.x -
+          start.baseCenter.x -
+          start.imagePoint.x * nextScale,
+        y:
+          midpoint.y -
+          start.baseCenter.y -
+          start.imagePoint.y * nextScale,
+      }
+
+      updateTransform(nextScale, nextOffset)
       return
     }
 
-    if (pointersRef.current.size === 1 && scale > 1 && tapStartRef.current) {
+    // 1本指：拡大中の画像を移動
+    if (
+      pointersRef.current.size === 1 &&
+      scaleRef.current > 1 &&
+      tapStartRef.current
+    ) {
       event.preventDefault()
-      const dx = event.clientX - tapStartRef.current.x
-      const dy = event.clientY - tapStartRef.current.y
 
-      setOffset((current) => ({
-        x: current.x + dx,
-        y: current.y + dy,
-      }))
+      const start = tapStartRef.current
+      const dx = event.clientX - start.lastX
+      const dy = event.clientY - start.lastY
 
-      tapStartRef.current = {
-        x: event.clientX,
-        y: event.clientY,
-        time: tapStartRef.current.time,
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        gestureMovedRef.current = true
       }
+
+      updateTransform(scaleRef.current, {
+        x: offsetRef.current.x + dx,
+        y: offsetRef.current.y + dy,
+      })
+
+      start.lastX = event.clientX
+      start.lastY = event.clientY
     }
   }
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = (
+    event: React.PointerEvent<HTMLDivElement>,
+  ) => {
     const start = tapStartRef.current
 
     pointersRef.current.delete(event.pointerId)
@@ -2549,37 +2910,17 @@ function GalleryLightbox({
       setPinching(false)
     }
 
-    const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-  const start = tapStartRef.current
+    // 元の倍率では左右スワイプで画像切り替え
+    if (
+      start &&
+      pointersRef.current.size === 0 &&
+      scaleRef.current <= 1
+    ) {
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
 
-  pointersRef.current.delete(event.pointerId)
-
-  if (pointersRef.current.size < 2) {
-    pinchStartRef.current = null
-    setPinching(false)
-  }
-
-  if (start && pointersRef.current.size === 0 && scale <= 1) {
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
-    if (Math.abs(dx) >= 55 && Math.abs(dy) <= 90) {
-      onNavigate(dx < 0 ? 1 : -1)
-    }
-  }
-
-  tapStartRef.current = null
-}
-
-    if (start && pointersRef.current.size === 0) {
-      const distance = Math.hypot(
-        event.clientX - start.x,
-        event.clientY - start.y,
-      )
-      const elapsed = Date.now() - start.time
-
-      if (distance < 8 && elapsed < 400) {
-        closeWithTransition()
-        return
+      if (Math.abs(dx) >= 55 && Math.abs(dy) <= 90) {
+        onNavigate(dx < 0 ? 1 : -1)
       }
     }
 
@@ -2588,112 +2929,118 @@ function GalleryLightbox({
 
   if (!mounted) return null
 
-return createPortal(
-  <div
-    role="dialog"
-    aria-modal="true"
-    aria-label="拡大画像"
-    style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 2000,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1em',
-      boxSizing: 'border-box',
-      background: `color-mix(in srgb, ${backdropColor} 82%, transparent)`,
-      overflow: 'hidden',
-      touchAction: 'none',
-      cursor: scale > 1 ? 'grab' : 'zoom-out',
-      opacity: visible ? 1 : 0,
-      transition: 'opacity 180ms ease-out',
-    }}
-    onClick={closeWithTransition}
-    onWheel={handleWheel}
-    onPointerDown={handlePointerDown}
-    onPointerMove={handlePointerMove}
-    onPointerUp={handlePointerUp}
-    onPointerCancel={handlePointerUp}
-  >
-
-
-    {/* 画像の位置はアイコンに影響されず画面中央に固定 */}
+  return createPortal(
     <div
-      onClick={(event) => event.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="拡大画像"
       style={{
-        position: 'absolute',
-        left: '50%',
-        top: '50%',
-        transform: 'translate(-50%, -50%)',
+        position: 'fixed',
+        inset: 0,
+        zIndex: 2000,
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
-        width: 'fit-content',
-        maxWidth: 'calc(100vw - 4em)',
+        justifyContent: 'center',
+        padding: '1em',
+        boxSizing: 'border-box',
+        background: `color-mix(in srgb, ${backdropColor} 82%, transparent)`,
+        overflow: 'hidden',
+        touchAction: 'none',
+        cursor: scale > 1 ? 'grab' : 'zoom-out',
+        opacity: visible ? 1 : 0,
+        transition: 'opacity 180ms ease-out',
       }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return
+
+        if (suppressBackdropClickRef.current) {
+          suppressBackdropClickRef.current = false
+          return
+        }
+
+        closeWithTransition()
+      }}
+      onWheel={handleWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
     >
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        draggable={false}
+      {/* 画像とキャラクターアイコン */}
+      <div
         style={{
-          display: 'block',
-          width: 'auto',
-          height: 'auto',
-          maxWidth: 'calc(100vw - 4em)',
-          maxHeight: 'calc(100vh - 2em)',
-          objectFit: 'contain',
-          userSelect: 'none',
-          WebkitUserSelect: 'none',
-          transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
-          transformOrigin,
-          opacity: visible ? 1 : 0.92,
-          transition: pinching
-            ? 'none'
-            : 'transform 0.12s ease-out, opacity 180ms ease-out',
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          width: 'fit-content',
+          maxWidth: 'calc(100vw - 2em)',
           pointerEvents: 'none',
         }}
-      />
-
-      {/* キャラクターアイコン：画像の下 */}
-      {characterIcons.length > 0 ? (
-        <div
-          onClick={(event) => event.stopPropagation()}
-          aria-label="この画像に写っているキャラクター"
+      >
+        <img
+          ref={imageRef}
+          src={src}
+          alt=""
+          loading="eager"
+          decoding="async"
+          draggable={false}
           style={{
-            width: '100%',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-            gap: 0,
-            boxSizing: 'border-box',
-            pointerEvents: 'auto',
+            display: 'block',
+            width: 'auto',
+            height: 'auto',
+            maxWidth: 'calc(100vw - 2em)',
+            maxHeight: 'calc(100dvh - 2em)',
+            objectFit: 'contain',
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+            transformOrigin: '50% 50%',
+            opacity: visible ? 1 : 0.92,
+            transition: pinching
+              ? 'none'
+              : 'transform 0.12s ease-out, opacity 180ms ease-out',
+            pointerEvents: 'none',
           }}
-        >
-          {characterIcons.map((iconSrc, index) => (
-            <img
-              key={`${iconSrc}-${index}`}
-              src={iconSrc}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              style={{
-                display: 'block',
-                width: '100%',
-                aspectRatio: '1 / 1',
-                boxSizing: 'border-box',
-                objectFit: 'cover',
-                borderRadius: '50%',
-                border: `1px solid ${characterColor}`,
-                background: 'var(--bg)',
-              }}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
+        />
+
+        {characterIcons.length > 0 ? (
+          <div
+            aria-label="この画像に写っているキャラクター"
+            style={{
+              width: '100%',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+              gap: 0,
+              boxSizing: 'border-box',
+              pointerEvents: 'auto',
+            }}
+          >
+            {characterIcons.map((iconSrc, index) => (
+              <img
+                key={`${iconSrc}-${index}`}
+                src={iconSrc}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  aspectRatio: '1 / 1',
+                  boxSizing: 'border-box',
+                  objectFit: 'cover',
+                  borderRadius: '50%',
+                  border: `1px solid ${characterColor}`,
+                  background: 'var(--bg)',
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       {/* 左矢印 */}
       <button
@@ -2707,7 +3054,7 @@ return createPortal(
         onPointerDown={(event) => event.stopPropagation()}
         style={{
           position: 'absolute',
-          left: -10,
+          left: 0,
           top: '50%',
           transform: 'translateY(-50%)',
           zIndex: 10,
@@ -2737,7 +3084,7 @@ return createPortal(
         onPointerDown={(event) => event.stopPropagation()}
         style={{
           position: 'absolute',
-          right: -10,
+          right: 0,
           top: '50%',
           transform: 'translateY(-50%)',
           zIndex: 10,
@@ -2755,9 +3102,10 @@ return createPortal(
         />
       </button>
     </div>,
-  document.body,
-)
+    document.body,
+  )
 }
+
 
 function GalleryTile({
   item,
@@ -3312,69 +3660,83 @@ export default function CharacterPageClient({
   suggestedAlias: string
   
 }) {
-    const commentBoxRef = useRef<HTMLDivElement>(null)
+
+  const commentBoxRef = useRef<HTMLDivElement>(null)
   const [commentOpen, setCommentOpen] = useState(false)
   const [commentEditing, setCommentEditing] = useState(false)
   const [commentDismissed, setCommentDismissed] = useState(false)
   const [commentDraft, setCommentDraft] = useState('')
   const [commentSending, setCommentSending] = useState(false)
 
-  const commentInitialText = `#${suggestedAlias}\nコメントはこちら`
+  const [commentTags, setCommentTags] = useState<string[]>([suggestedAlias])
+  const [commentTagInput, setCommentTagInput] = useState('')
+  const [commentAddingTag, setCommentAddingTag] = useState(false)
 
-  const commentBody = commentDraft
-    .split('\n')
-    .filter((line, index) => !(index === 0 && line.trim() === `#${suggestedAlias}`))
-    .join('\n')
-    .trim()
-
+  const commentBody = commentDraft.trim()
   const commentLength = Array.from(commentBody).length
+
+  const addCommentTag = () => {
+    const tag = commentTagInput.trim().replace(/^#+/, '').trim()
+    if (!tag) return
+
+    setCommentTags(prev => [...prev, tag])
+    setCommentTagInput('')
+    setCommentAddingTag(false)
+  }
+
+  const removeCommentTag = (index: number) => {
+    setCommentTags(prev => prev.filter((_, i) => i !== index))
+  }
 
   const closeComment = () => {
     setCommentOpen(false)
     setCommentEditing(false)
     setCommentDraft('')
+    setCommentTags([suggestedAlias])
+    setCommentTagInput('')
+    setCommentAddingTag(false)
   }
 
-  useEffect(() => {
-    if (!commentOpen) return
 
-    const handleOutsidePointer = (event: PointerEvent) => {
-      if (
-        commentBoxRef.current &&
-        !commentBoxRef.current.contains(event.target as Node)
-      ) {
-        closeComment()
-      }
-    }
 
-    document.addEventListener('pointerdown', handleOutsidePointer)
-    return () => {
-      document.removeEventListener('pointerdown', handleOutsidePointer)
-    }
-  }, [commentOpen])
 
-  const sendCharacterComment = async () => {
-    if (!commentBody || commentLength > 140 || commentSending) return
+const sendCharacterComment = async () => {
+  if (!commentBody || commentLength > 140 || commentSending) return
 
-    setCommentSending(true)
+  setCommentSending(true)
 
-const { error } = await commentSupabase
-  .from('character_comments')
-  .insert({
-    character_name: suggestedAlias,
-    body: commentBody,
-  })
+  // 現在残っているタグだけを送信する
+  const tagsToSend = commentTags
+    .map(tag => tag.trim().replace(/^#+/, ''))
+    .filter(Boolean)
 
-    setCommentSending(false)
+  const submittedBody = [
+    ...tagsToSend.map(tag => `#${tag}`),
+    commentBody,
+  ].join('\n')
 
-    if (error) {
-      alert(`コメントを送信できませんでした：${error.message}`)
-      return
-    }
+  const { error } = await commentSupabase
+    .from('character_comments')
+    .insert({
+      character_name: suggestedAlias,
+      body: submittedBody,
+    })
 
-    closeComment()
+  setCommentSending(false)
+
+  if (error) {
+    alert(`コメントを送信できませんでした：${error.message}`)
+    return
   }
+
+  closeComment()
+}
+
   const [view, setView] = useState<'front' | 'back' | 'private'>('front')
+    // パスワード入力ポップアップ
+  const [isPasswordPopupOpen, setIsPasswordPopupOpen] = useState(false)
+  const [passwordInput, setPasswordInput] = useState('')
+  const [passwordError, setPasswordError] = useState(false)
   // 表裏の切り替え時に一瞬だけ重ねるオーバーレイ
   const [transition, setTransition] = useState<'toBack' | 'toFront' | 'toPrivate' | null>(null)
   const [isAtBottom, setIsAtBottom] = useState(false)
@@ -3442,6 +3804,7 @@ const timerRef = useRef<number | null>(null)
   }, [view, color, colorV])
 
   const alias = read(character, 'alias')
+  const firstPersonPronoun = read(character, 'first_person_pronoun')
   const tempSurname = read(character, 'temp_surname')
   const givenName = read(character, 'given_name')
   const tempSurnamePhonetic = read(character, 'temp_surname_phonetic')
@@ -3501,6 +3864,39 @@ const basicRows = [
   'second_person_pronoun',
   'shird_person_pronoun',
 ] as const
+
+const hasStatusContent = [
+  'atk',
+  'def',
+  'str',
+  'hp',
+  'stamina',
+  'mp',
+  'dex_evasion',
+  'attack_speed',
+  'san',
+  'corruption_resist',
+  'appearance',
+  'social_skill',
+  'physical_power',
+  'arcane_power',
+  'melee_aptitude',
+  'melee_weapon',
+  'melee_role',
+  'melee_ultimate1',
+  'melee_ultimate',
+  'mid_aptitude',
+  'mid_weapon',
+  'mid_role',
+  'mid_ultimate1',
+  'mid_ultimate',
+  'long_aptitude',
+  'long_weapon',
+  'long_role',
+  'long_ultimate1',
+  'long_ultimate',
+  'signature_weapon',
+].some((field) => exists(read(character, field)))
 
   const radarItems = [
     { label: 'ATK', value: read(character, 'atk') || 0 },
@@ -3584,12 +3980,20 @@ const basicRows = [
       .filter(Boolean)
   }, [tags, alias])
 
+  const tagsOpen = randomTags.length > 0 && openPanels.tags
+  
   const conditionRows = [
     ['spawn_condition', read(character, 'spawn_condition')],
     ['best_friend_condition', read(character, 'best_friend_condition')],
     ['romance_route', read(character, 'romance_route')],
     ['common_area', read(character, 'common_area')],
   ] as const
+
+  const hasConditionContent = conditionRows.some(([field]) =>
+  Boolean(read(ids0Row, field) && read(character, field)),
+)
+
+const conditionsOpen = hasConditionContent && openPanels.conditions
 
   const [dialogueTab, setDialogueTab] = useState<DialogueTab>('daily')
   const [dialogueResetKey, setDialogueResetKey] = useState(0)
@@ -3693,14 +4097,17 @@ const basicRows = [
   const hasDialogueContent = DIALOGUE_GROUPS.some((group) =>
     group.fields.some((field) => Boolean(read(character, field))),
   )
+
+  const dialogueOpen = hasDialogueContent && openPanels.dialogue
+
   const allClosed =
     !openPanels.basic &&
     !openPanels.status &&
     !openPanels.gallery &&
     !openPanels.galleryMore &&
-    !openPanels.tags &&
-    !openPanels.conditions &&
-    (!hasDialogueContent || !openPanels.dialogue) &&
+!tagsOpen &&
+!conditionsOpen &&
+!dialogueOpen &&
     !openPanels.backTimeline
 
   useEffect(() => {
@@ -3766,6 +4173,25 @@ const basicRows = [
       setTransition(null)
       timerRef.current = null
     }, 580)
+  }
+
+    const handlePrivatePasswordSubmit = () => {
+    const validPasswords = [
+      'enoughnt',
+      "enoughn't",
+      'いなふんと',
+      'まだたりんね',
+      '未帝鈴音',
+      '未帝 鈴音',
+    ]
+
+    if (validPasswords.includes(passwordInput.trim())) {
+      setPasswordInput('')
+      setPasswordError(false)
+      setIsPasswordPopupOpen(false)
+    } else {
+      setPasswordError(true)
+    }
   }
 
   const handleNameChangerClick = () => {
@@ -4006,7 +4432,15 @@ return (
         background: 'var(--bg)',
       }}
     >
-      <style>{`@keyframes nameFilmOut{0%{transform:translateY(0);opacity:1}50%{transform:translateY(33.333%);opacity:1}100%{transform:translateY(100%);opacity:0}}@keyframes nameFilmIn{0%{transform:translateY(-100%);opacity:0}50%{transform:translateY(-33.333%);opacity:1}100%{transform:translateY(0);opacity:1}}@keyframes tagStaggerIn{from{opacity:0;transform:translateX(-1em) skewY(11.3deg)}to{opacity:1;transform:translateX(0) skewY(11.3deg)}}`}</style>
+      <style>{`@keyframes nameFilmOut{0%{transform:translateY(0);opacity:1}50%{transform:translateY(33.333%);opacity:1}100%{transform:translateY(100%);opacity:0}}@keyframes nameFilmIn{0%{transform:translateY(-100%);opacity:0}50%{transform:translateY(-33.333%);opacity:1}100%{transform:translateY(0);opacity:1}}
+@keyframes tagStaggerIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}`}</style>
 
       {transition === 'toBack' ? (
           // 表→裏の切り替えアニメ
@@ -4104,22 +4538,188 @@ return (
     top: '0',
     zIndex: 1000,
   }}
-            onClick={() => switchView(view === 'private' ? 'front' : 'private')}
+                 onClick={() => {
+              setPasswordInput('')
+              setPasswordError(false)
+              setIsPasswordPopupOpen(true)
+            }}
             className="grid h-7 w-7 place-items-center opacity-25"
-            aria-label="プライベートへ"
+            aria-label="パスワード入力"
             
           >
-            <MaskIcon src={PRIVATE_BUTTON} style={{
-    width: 40,
-    height: 40,
-    color: 'var(--bg)',
-    display: 'inline-block',
-    position: 'fixed',
-    right: '0',
-    top: '0',
-  }}
-/>
+          <span />
           </ClickableDiv>
+
+                {isPasswordPopupOpen ? (
+        <div
+          onClick={() => setIsPasswordPopupOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2000,
+            display: 'grid',
+            placeItems: 'center',
+            padding: '16px',
+            background: 'rgba(0,0,0,0.55)',
+          }}
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              position: 'relative',
+              width: '70vw',
+              maxWidth: '760px',
+              aspectRatio: '1.25 / 1',
+              color: 'var(--fg)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            {/* 背面の画像仮置き部分 */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                border: '1px dashed var(--fg)',
+                background: 'rgba(255,255,255,0.08)',
+              }}
+            />
+
+            {/* 文字色の角丸四角形 */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: '5%',
+                borderRadius: '24px',
+                background: 'var(--fg)',
+              }}
+            />
+
+            {/* 半透明の白い層 */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: '8%',
+                borderRadius: '18px',
+                background: 'rgba(255,255,255,0.72)',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '1em',
+                padding: '1em',
+                boxSizing: 'border-box',
+                color: 'var(--fg)',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 'clamp(10px, 3vw, 16px)',
+                  fontWeight: 700,
+                  textAlign: 'center',
+                }}
+              >
+                {firstPersonPronoun || 'あなた'}のコトはもういっぱいわかったでしょう
+              </div>
+
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  handlePrivatePasswordSubmit()
+                }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '0.8em',
+                  width: '100%',
+                }}
+              >
+                <input
+                  type="password"
+                  value={passwordInput}
+                  onChange={(event) => {
+                    setPasswordInput(event.target.value)
+                    setPasswordError(false)
+                  }}
+                  placeholder="パスワード"
+                  autoComplete="off"
+                  style={{
+                    width: '80%',
+                    maxWidth: '280px',
+                    height: '42px',
+                    padding: '0 10px',
+                    boxSizing: 'border-box',
+                    border: '1px solid #ccc',
+                    borderRadius: 0,
+                    background: '#fff',
+                    color: '#000',
+                    textAlign: 'center',
+                    fontSize: '14px',
+                  }}
+                />
+
+                {passwordError ? (
+                  <div
+                    style={{
+                      color: '#111',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                    }}
+                  >
+                    みせられないよ
+                  </div>
+                ) : null}
+
+                <button
+                  type="submit"
+                  style={{
+                    minWidth: '90px',
+                    padding: '0.55em 1.5em',
+                    border: 'none',
+                    borderRadius: '6px',
+                    background: 'var(--fg)',
+                    color: 'var(--bg)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  送信
+                </button>
+              </form>
+            </div>
+
+            {/* 右上の閉じるボタン */}
+            <button
+              type="button"
+              aria-label="閉じる"
+              onClick={() => setIsPasswordPopupOpen(false)}
+              style={{
+                position: 'absolute',
+                top: '2%',
+                right: '2%',
+                zIndex: 10,
+                width: '32px',
+                height: '32px',
+                borderRadius: '50%',
+                border: 'none',
+                background: '#000',
+                color: '#fff',
+                display: 'grid',
+                placeItems: 'center',
+                fontSize: '23px',
+                lineHeight: 1,
+                fontWeight: 400,
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {activeStandImage ? (
         <div
@@ -4253,6 +4853,7 @@ return (
             icon="◀"
             side="left"
             open={openPanels.status}
+            hasContent={hasStatusContent}
             allowOverflow
             toggleBehind
             onToggle={() => setOpenPanels((s) => ({ ...s, status: !s.status }))}
@@ -4292,6 +4893,7 @@ onSelect={(item, order) => {
               icon="◀"
               side="left"
               open={openPanels.gallery}
+              hasContent={galleryPreview.length > 0 || galleryOpenItems.length > 0}
               onToggle={() => setOpenPanels((state) => ({ ...state, gallery: !state.gallery }))}
             >
               <FrontGallery
@@ -4310,40 +4912,176 @@ onSelect={(item, order) => {
           )}
 
           {!openPanels.galleryMore ? (
-            <SectionToggle
-              icon="▶"
-              side="right"
-              open={openPanels.tags}
-              onToggle={() => setOpenPanels((s) => ({ ...s, tags: !s.tags }))}
-            >
-              <div style={{ width: 'fit-content', maxWidth: 'min(100%, 60%)', marginLeft: 'auto', transform: 'skewY(-11.3deg)', transformOrigin: 'top right', display: 'grid', gap: '0.5em' }}>
-                {randomTags.map((tag, i) => (
-                  <div key={`${tag}-${i}`} style={{ width: 'fit-content', maxWidth: '100%', padding: '0.45em 0.8em', background: 'var(--fg)', color: 'var(--bg)', borderRadius: '0.45em', fontStyle: 'normal', whiteSpace: 'nowrap', transform: 'skewY(11.3deg)', opacity: 0, animation: `tagStaggerIn 420ms ease-out ${i * 90}ms forwards` }}>
-                    {tag}
-                  </div>
-                ))}
-              </div>
-            </SectionToggle>
+            <div
+style={{
+  position: 'relative',
+  display: 'flex',
+  flexDirection: 'column',
+containerType: 'inline-size',
+  width: '100%',
+}}
+         >
+              {openPanels.tags ? (
+                <div
+style={{
+  position: 'relative',
+  left: '50cqw',
+  transform: 'translateX(min(0px, calc(50cqw - 100%)))',
+  width: 'fit-content',
+  maxWidth: 'none',
+  marginLeft: '0',
+  marginRight: '0',
+  display: 'grid',
+  justifyItems: 'start',
+  gap: '0.4em',
+  paddingBottom: '0',
+}}                >
+{randomTags.map((tag, i) => (
+  <div
+    key={`${tag}-${i}`}
+    style={{
+      position: 'relative',
+      width: 'fit-content',
+      maxWidth: '100%',
+padding: '0.3em 3em 0.3em 0.2em',
+overflow: 'visible',
+      marginBottom: '0',
+      boxSizing: 'border-box',
+      color: 'var(--bg)',
+      whiteSpace: 'nowrap',
+      lineHeight: 1,
+      opacity: 0,
+      animation: `tagStaggerIn 420ms ease-out ${i * 90}ms forwards`,
+    }}
+  >
+  <div
+  style={{
+    position: 'absolute',
+    inset: 0,
+    background: 'var(--fg)',
+transform: 'skewY(-8deg)',
+transformOrigin: 'left center',
+    pointerEvents: 'none',
+  }}
+/>
+<span
+  style={{
+    position: 'relative',
+    display: 'block',
+    whiteSpace: 'nowrap',
+    top: '0em',
+    lineHeight: 1,
+    zIndex: 1,
+    letterSpacing: '-0.12em',
+  }}
+>
+  {('# ' + tag.replace(/^[#＃\s　]+/, '')).split('').map((char, j) => (
+    <span
+      key={j}
+      style={{
+        display: 'inline-block',
+        position: 'relative',
+        left: `${j * 0.12}em`,
+        top: `${-j * 0.12}em`,
+        transform: 'rotate(1deg)',
+transformOrigin: 'left center',      }}
+    >
+      {char}
+    </span>
+  ))}
+</span>
+  </div>
+))}           </div>
+              ) : null}
+
+{randomTags.length > 0 && (
+  <ClickableDiv
+    onClick={() =>
+      setOpenPanels((s) => ({ ...s, tags: !s.tags }))
+    }
+    ariaLabel={tagsOpen ? 'タグを閉じる' : 'タグを開く'}
+    style={{
+      position: 'absolute',
+      right: 0,
+      top: tagsOpen ? 'auto' : 0,
+      bottom: tagsOpen ? 3.5 : 'auto',
+      zIndex: 2,
+      width: '1.15em',
+      height: '1.15em',
+      flexShrink: 0,
+      display: 'grid',
+      placeItems: 'center',
+      background: 'transparent',
+      border: 0,
+      cursor: 'pointer',
+    }}
+  >
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'block',
+        width: '1.15em',
+        height: '1.15em',
+        backgroundColor: 'var(--fg)',
+        WebkitMaskImage: "url('/triangle.png')",
+        maskImage: "url('/triangle.png')",
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        transition: 'transform 300ms ease',
+        transform: tagsOpen
+          ? 'none'
+          : 'translateX(0.2em) scaleX(-1)',
+      }}
+    />
+  </ClickableDiv>
+)}
+              {!openPanels.tags && (
+                <div style={{ height: '8vh' }} />
+              )}
+            </div>
           ) : null}
 
-          <SectionToggle
-            icon="▶"
-            side="right"
-            open={openPanels.conditions}
-            onToggle={() => setOpenPanels((s) => ({ ...s, conditions: !s.conditions }))}
-          >
-            <section className="grid gap-3" style={{ justifyItems: 'end' }}>
-              {conditionRows.map(([field]) => (
-                <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant="reverse" />
-              ))}
-            </section>
-          </SectionToggle>
+<SectionToggle
+  icon="▶"
+  side="right"
+  open={conditionsOpen}
+  hasContent={hasConditionContent}
+    onToggle={() => setOpenPanels((s) => ({ ...s, conditions: !s.conditions }))}
+>
+<section className="condition-area">
+  {conditionRows.map(([field]) => {
+    const label = read(ids0Row, field)
+    const value = read(character, field)
 
-          {hasDialogueContent ? <div>
-          <SectionToggle
+    if (!label || !value) return null
+
+    return (
+      <div className="condition-row" key={field}>
+        <span className="condition-row__name">
+          {label}
+        </span>
+
+        <span className="condition-row__separator">
+          ：
+        </span>
+
+        <span className="condition-row__value">
+          {value as React.ReactNode}
+        </span>
+      </div>
+    )
+  })}
+</section>
+</SectionToggle>
+<SectionToggle
             icon="◀"
             side="left"
-            open={openPanels.dialogue}
+open={dialogueOpen}
+hasContent={hasDialogueContent}
             onToggle={() => {
               if (openPanels.dialogue) {
                 setDialogueTab('daily')
@@ -4508,7 +5246,6 @@ onSelect={(item, order) => {
               </> : null}
             </section>
           </SectionToggle>
-          </div> : null}
 
   <div
   style={{
@@ -4541,7 +5278,7 @@ paddingBottom: '0px',
     style={{
       position: 'relative',
       zIndex: 2,
-      width: '94%',
+      width: '100%',
       maxWidth: 'none',
       minWidth: 0,
       marginLeft: 'auto',
@@ -4788,22 +5525,43 @@ paddingBottom: '0px',
           zIndex: 1000,
         }}
       >
-        <ClickableDiv
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="grid place-items-center rounded-full bg-[color:var(--fg)]"
-          style={{ color: 'var(--bg)', width: '20vw', height: '20vw' }}
-          aria-label="上へ戻る"
-        >
-          <MaskIcon
-            src={PAGE_UP}
-            style={{
-              width: '70%',
-              height: '70%',
-              display: 'inline-block',
-            }}
-          />
-        </ClickableDiv>
+<ClickableDiv
+  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+  className="page-up"
+  ariaLabel="上へ戻る"
+>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 2000 2000"
+    aria-hidden="true"
+    style={{
+      display: 'block',
+      width: '85%',
+      height: '85%',
+      overflow: 'visible',
+    }}
+  >
+<defs>
+  <path
+    id="page-up-shape"
+    d="M992.5 252.3c-2.2.8-5.4 2.2-7 3.3-5.4 3.4-950.9 743.5-953.3 746-1.7 2-2.2 3.7-2.2 8.4 0 5.4.2 6 3.6 9 2 1.7 4.8 3.7 6.3 4.3 2 .9 61.1 1.3 245.3 1.5l242.8.2.2 161.3.3 161.2 2.3 5.6c4.5 11.3 13.1 17.8 26.2 19.9 9.1 1.4 876 1.4 884.9-.1 13.3-2.1 22.2-8.7 26.6-19.5 2-4.8 2-7.5 2.3-166.6l.2-161.8 243.3-.2 243.2-.3 4.6-2.3c7.1-3.5 8.4-5.4 8.4-12.4 0-5.5-.2-6.2-3.5-9.1-9.7-8.8-949.8-743.6-954.5-746.1-6.4-3.4-13.9-4.2-20-2.3M553 1463.4c-8.6 2.4-13.6 6-18.3 13.2-5 7.6-5.7 13.1-5.7 46.1 0 31.8.6 37.5 4.6 45.4 4.8 9.6 13.5 14.6 27.7 16 12.3 1.1 865.3 1.1 877.5-.1 15.7-1.5 24.4-7.4 29.4-19.9 2.2-5.4 2.3-6.6 2.3-41.1v-35.5l-2.9-6.3c-4-8.5-10.7-14.5-19.3-17.2-6.5-2-8.5-2-448.7-1.9-350.2.1-443 .3-446.6 1.3"
+  />
+  <clipPath id="page-up-clip">
+    <use href="#page-up-shape" />
+  </clipPath>
+</defs>
 
+<use
+  href="#page-up-shape"
+  fill="var(--bg)"
+  stroke="var(--fg)"
+  strokeWidth="90"
+  strokeLinejoin="round"
+  strokeLinecap="round"
+  clipPath="url(#page-up-clip)"
+/>
+  </svg>
+</ClickableDiv>
       </div> : null}
 
            {/*
@@ -4836,185 +5594,332 @@ paddingBottom: '0px',
       </div> : null}
       */}
 
-      {!commentDismissed ? (
-        <div
-          ref={commentBoxRef}
+
+{!commentDismissed ? (
+  <div
+    ref={commentBoxRef}
+    style={{
+      position: 'fixed',
+      left: '18px',
+      bottom: '20px',
+      zIndex: 1200,
+    }}
+  >
+    {!commentOpen ? (
+      <button
+        type="button"
+        aria-label="コメントを書く"
+        onClick={() => {
+          setCommentDraft('')
+          setCommentTags([suggestedAlias])
+          setCommentTagInput('')
+          setCommentAddingTag(false)
+          setCommentEditing(true)
+          setCommentOpen(true)
+        }}
+        style={{
+          width: 54,
+          height: 54,
+          borderRadius: '50%',
+          background: '#fff',
+          border: '2px solid var(--fg)',
+          color: 'var(--fg)',
+          cursor: 'pointer',
+          position: 'relative',
+        }}
+      >
+        <span
+style={{
+  position: 'absolute',
+  left: -5,
+  bottom: 5,
+  width: 18,
+  height: 11,
+  background: '#fff',
+  borderLeft: '2px solid var(--fg)',
+  borderBottom: '2px solid var(--fg)',
+  transform: 'skew(-55deg) rotate(-5deg)',
+  transformOrigin: 'center',
+}}
+        />
+      </button>
+    ) : (
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(78vw, 340px)',
+          maxHeight: '40vh',
+          padding: '15px 8px 2px',
+          boxSizing: 'border-box',
+          background: '#fff',
+          border: '2px solid var(--fg)',
+          borderRadius: 18,
+          color: '#000',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <button
+          type="button"
+          aria-label="コメント欄を閉じる"
+          onClick={() => {
+            closeComment()
+          }}
           style={{
-            position: 'fixed',
-            left: '18px',
-            bottom: '20px',
-            zIndex: 1200,
+            position: 'absolute',
+            top: -12,
+            right: -12,
+            width: 34,
+            height: 34,
+            borderRadius: '50%',
+            background: '#fff',
+            color: 'var(--fg)',
+            border: '2px solid var(--fg)',
+            fontSize: 23,
+            lineHeight: 1,
+            cursor: 'pointer',
+            zIndex: 20,
           }}
         >
-          {!commentOpen ? (
-            <button
-              type="button"
-              aria-label="コメントを書く"
-              onClick={() => {
-                setCommentDraft(commentInitialText)
-                setCommentEditing(false)
-                setCommentOpen(true)
-              }}
-              style={{
-                width: 54,
-                height: 54,
-                borderRadius: '50%',
-                background: '#fff',
-                border: '2px solid var(--fg)',
-                color: 'var(--fg)',
-                cursor: 'pointer',
-                position: 'relative',
-              }}
-            >
-              <span
-                style={{
-                  position: 'absolute',
-                  right: -5,
-                  bottom: 0,
-                  width: 13,
-                  height: 13,
-                  background: '#fff',
-                  borderRight: '2px solid var(--fg)',
-                  borderBottom: '2px solid var(--fg)',
-                  transform: 'skew(20deg) rotate(18deg)',
-                }}
-              />
-            </button>
-          ) : (
+          ×
+        </button>
+
+        {/* ハッシュタグ枠 */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 7,
+            columnGap: 12,
+
+            padding: '7px 0px 7px 10px',
+            background: '#eeeeee',
+            borderRadius: 9,
+            marginRight: 20,
+            minHeight: 36,
+            boxSizing: 'border-box',
+            marginTop: -4,
+          }}
+                  >
+          {commentTags.map((tag, index) => (
             <div
+              key={`${tag}-${index}`}
               style={{
-                position: 'relative',
-                width: 'min(78vw, 340px)',
-                minHeight: 170,
-                padding: '22px 16px 14px',
-                boxSizing: 'border-box',
-                background: '#fff',
-                border: '2px solid var(--fg)',
-                borderRadius: 18,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 3,
                 color: '#000',
+                fontSize: 13,
+                fontWeight: 600,
               }}
             >
+              <span>#{tag}</span>
               <button
                 type="button"
-                aria-label="コメント欄を閉じる"
-                onClick={() => {
-                  closeComment()
-                  setCommentDismissed(true)
-                }}
+                aria-label="ハッシュタグを削除"
+                onClick={() => removeCommentTag(index)}
                 style={{
-                  position: 'absolute',
-                  top: -17,
-                  right: -17,
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  background: '#fff',
-                  color: 'var(--fg)',
-                  border: '2px solid var(--fg)',
-                  fontSize: 23,
-                  lineHeight: 1,
+                  border: 0,
+                  background: 'transparent',
+                  color: '#666',
+                  fontSize: 17,
+                  padding: '0 2px',
                   cursor: 'pointer',
+                  lineHeight: 1,
                 }}
               >
                 ×
               </button>
-
-              {!commentEditing ? (
-                <div
-                  style={{
-                    whiteSpace: 'pre-wrap',
-                    overflowWrap: 'anywhere',
-                    fontSize: 15,
-                    lineHeight: 1.8,
-                  }}
-                >
-                  <div>{`#${suggestedAlias}`}</div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommentDraft(`#${suggestedAlias}\n`)
-                      setCommentEditing(true)
-                    }}
-                    style={{
-                      padding: 0,
-                      border: 0,
-                      background: 'transparent',
-                      color: 'rgba(0,0,0,.5)',
-                      font: 'inherit',
-                      cursor: 'text',
-                    }}
-                  >
-                    コメントはこちら
-                  </button>
-                </div>
-              ) : (
-                <textarea
-                  autoFocus
-                  value={commentDraft}
-                  onChange={(event) => setCommentDraft(event.target.value)}
-                  placeholder="コメントを入力"
-                  maxLength={1000}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    minHeight: 92,
-                    resize: 'vertical',
-                    padding: 0,
-                    border: 0,
-                    outline: 'none',
-                    background: 'transparent',
-                    color: '#000',
-                    font: 'inherit',
-                    fontSize: 15,
-                    lineHeight: 1.7,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              )}
-
-              {commentEditing ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginTop: 8,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 12,
-                      color: commentLength > 140 ? '#d00' : '#666',
-                    }}
-                  >
-                    残り {140 - commentLength} 文字
-                  </span>
-
-                  <button
-                    type="button"
-                    disabled={!commentBody || commentLength > 140 || commentSending}
-                    onClick={sendCharacterComment}
-                    aria-label="コメントを送信"
-                    style={{
-                      width: 38,
-                      height: 38,
-                      border: 0,
-                      borderRadius: '50%',
-                      background: 'transparent',
-                      color: 'var(--fg)',
-                      fontSize: 27,
-                      cursor: commentLength > 140 || !commentBody ? 'not-allowed' : 'pointer',
-                      opacity: commentLength > 140 || !commentBody ? 0.3 : 1,
-                    }}
-                  >
-                    {commentSending ? '…' : '➤'}
-                  </button>
-                </div>
-              ) : null}
             </div>
+          ))}
+
+          {(commentTags.length === 0 || commentAddingTag) && (
+            <div style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 65 }}>
+              <span style={{ color: '#000', fontSize: 14 }}>#</span>
+              <input
+                autoFocus={commentAddingTag}
+                value={commentTagInput}
+                onChange={event => setCommentTagInput(event.target.value)}
+                onBlur={() => {
+                  if (commentTagInput.trim()) {
+                    addCommentTag()
+                  } else {
+                    setCommentTagInput('')
+                    setCommentAddingTag(false)
+                  }
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    addCommentTag()
+                  }
+                }}
+                placeholder="ハッシュタグ"
+                style={{
+                  width: '100%',
+                  minWidth: 0,
+                  border: 0,
+                  outline: 'none',
+                  background: 'transparent',
+                  color: '#000',
+                  fontSize: 13,
+                }}
+              />
+                          </div>
+          )}
+
+          {commentTags.length > 0 && !commentAddingTag && (
+            <button
+              type="button"
+              aria-label="ハッシュタグを追加"
+              onClick={() => setCommentAddingTag(true)}
+              style={{
+                marginLeft: 'auto',
+                border: 0,
+                background: 'transparent',
+                color: '#000',
+                fontSize: 21,
+                lineHeight: 1,
+                cursor: 'pointer',
+                padding: '0 5px',
+              }}
+            >
+              +
+            </button>
           )}
         </div>
-      ) : null}
+
+        {/* コメント本文 */}
+        <textarea
+          autoFocus
+          value={commentDraft}
+          onChange={event => {
+            const textarea = event.currentTarget
+            setCommentDraft(textarea.value)
+
+            // 入力内容に合わせて高さを調整
+            textarea.style.height = '50px'
+            const maxHeight = Math.max(
+              50,
+              window.innerHeight * 0.4 - 105
+            )
+            textarea.style.height = `${Math.min(
+              textarea.scrollHeight,
+              maxHeight
+            )}px`
+          }}
+          placeholder="コメントを入力"
+          maxLength={1000}
+          style={{
+            display: 'block',
+            width: '100%',
+            height: 50,
+            minHeight: 50,
+            maxHeight: 'calc(40vh - 105px)',
+            overflowY: 'auto',
+            resize: 'none',
+            padding: '2px 0',
+            border: 0,
+            outline: 'none',
+            background: 'transparent',
+            color: '#000',
+            font: 'inherit',
+            fontSize: 15,
+            lineHeight: 1.7,
+            boxSizing: 'border-box',
+            flex: '0 1 auto',
+          }}
+        />
+                {/* 送信エリア */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            flexShrink: 0,
+            marginTop: 0,
+            paddingTop: 8,
+            background: '#fff',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              minWidth: 0,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 12,
+                color: commentLength > 140 ? '#d00' : '#666',
+                lineHeight: '38px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              残り {140 - commentLength} 文字
+            </span>
+
+            {commentLength > 140 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCommentDraft(prev =>
+                    Array.from(prev).slice(0, 140).join('')
+                  )
+                }}
+                style={{
+                  border: 0,
+                  borderRadius: 6,
+                  background: '#eeeeee',
+                  color: '#000',
+                  fontSize: 11,
+                  padding: '5px 8px',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                超過文字を消す
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={commentSending}
+            onClick={sendCharacterComment}
+            aria-label="コメントを送信"
+            style={{
+              width: 38,
+              height: 38,
+              flexShrink: 0,
+              border: 0,
+              borderRadius: '50%',
+              background: 'transparent',
+              color: 'var(--fg)',
+              cursor: 'pointer',
+              padding: 0,
+            }}
+          >
+            <svg
+              width="36"
+              height="36"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{ display: 'block' }}
+            >
+              <path
+                d="M2 2 L23 12 L2 22 L6 13 L15 12 L6 11 Z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
+              </div>
+    )}
+  </div>
+) : null}
 
       {selectedGallerySrc ? (
 <GalleryLightbox
@@ -5038,4 +5943,3 @@ characterColor={color}
 </main>
   )
 }
-
