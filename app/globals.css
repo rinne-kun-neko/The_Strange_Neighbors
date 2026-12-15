@@ -593,7 +593,6 @@ margin:calc(1.15em) 0 calc(5.4em) 3em;
   min-height:3.2em;
   padding:1.05em 1em .8em;
   background:color-mix(in srgb,var(--bg) 75%,transparent);
-  box-shadow:0 0 .8em color-mix(in srgb,var(--fg) 32%,transparent);
   backdrop-filter:blur(8px);
 }
 .field-blurrybox1 .field-label,
@@ -619,6 +618,7 @@ margin:calc(1.15em) 0 calc(5.4em) 3em;
   overflow-wrap:anywhere;
 }
 .field-blurrybox2 .field-label{ border:0; }
+
 .field-blurrybox3{
   display:grid;
   gap:.65em;
@@ -639,6 +639,50 @@ margin:calc(1.15em) 0 calc(5.4em) 3em;
   line-height:1.65;
   overflow-wrap:anywhere;
 }
+
+/* 自己評価・評判：BGの項目名＋FGの外枠 */
+.self-rating-box {
+  position: relative;
+  width: calc(100% - (0.8375em + 1px));
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 1.5em 0 .8em calc(0.8375em + 1px);
+  color: var(--fg);
+}
+
+.self-rating-label {
+  position: absolute;
+  z-index: 2;
+  top: -.8em;
+  left: calc(-0.8375em - 1px);
+  padding: .25em .65em;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.self-rating-frame {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: .65em;
+  border: 2px solid var(--fg);
+  color: var(--fg);
+}
+
+.self-rating-value {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: .9em;
+  border: 1px solid var(--fg);
+  color: var(--fg);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
 .field-blurrybox4 .field-label{
   border-radius:0;
   clip-path:polygon(0 0,100% 0,85% 100%,0 100%);
@@ -665,31 +709,71 @@ margin:calc(1.15em) 0 calc(5.4em) 3em;
   white-space:nowrap;
   transform:none;
 }
+
 .personality-lines{
   display:grid;
-  gap:.2em;
-  width:fit-content;
+  grid-template-columns:max-content .5em minmax(0,1fr);
+  gap:.2em 0;
+  width:100%;
   max-width:100%;
   font-size:58%;
 }
-.personality-lines .field-underline > :first-child{
-  font-size:1em;
-  white-space:nowrap;
-}
-.personality-lines .field-underline > :last-child{
-  font-size:1em;
-}
-.field-reverse{
+
+.personality-lines .field-underline{
   display:grid;
-  grid-template-columns:minmax(6em,auto) minmax(0,1fr);
-  gap:.75em;
-  width:fit-content;
+  grid-column:1 / -1;
+  grid-template-columns:subgrid;
+  width:100%;
+  min-width:0;
   max-width:100%;
-  padding:.55em .8em;
-  background:var(--fg);
-  color:var(--bg);
+  column-gap:0;
+  white-space:normal;
   overflow-wrap:anywhere;
+  word-break:break-word;
+  
 }
+
+.personality-lines .field-underline > :first-child{
+  grid-column:1;
+  font-size:1.5em;
+  text-align:right;
+  white-space:nowrap;
+    transform:translateY(0.13em);
+}
+
+.personality-lines .field-underline > :last-child{
+  grid-column:3;
+  font-size:1.2em;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  border:0;
+  padding:0;
+  white-space:normal;
+}
+
+.personality-line-value{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+
+.personality-line-value > span{
+  display:inline;
+  padding-right:1em;
+  padding-bottom:1px;
+  border-bottom:1px solid var(--fg);
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+
+.personality-line-text{
+  position:relative;
+  top:2px;
+}
+
+
 .field-slashbox .field-label,
 .field-blurrybox1 .field-label,
 .field-blurrybox2 .field-label,
@@ -907,18 +991,29 @@ font-size: inherit !important;
   height: auto;
   box-sizing: border-box;
 
-  border: 2px solid currentColor;
+  position: relative;
+  isolation: isolate;
+  border: none;
   overflow: hidden;
   border-radius: 0;
 
   width: 40%;
   margin: 2px 0;
-font-size: 0.72rem !important;
+  font-size: 0.72rem !important;
   line-height: 1.2;
 }
 
+.profile-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  pointer-events: none;
+  z-index: 0;
+}
 .profile-row__label {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -937,23 +1032,25 @@ font-size: 0.72rem !important;
   overflow-wrap: anywhere;
   word-break: break-word;
 
-  align-self: stretch;
-  padding: .35em .85em .35em .35em;
+ align-self: stretch;
+margin: -2px 0 -2px -2px;
+padding: .35em .35em .35em .65em;
 }
 
 .profile-row--auto-label {
-  grid-template-columns: 45.4545% 54.5455%;
+  grid-template-columns: 52% 48%;
 }
 
 .profile-row__label::after {
   content: "";
   position: absolute;
-  top: -1;
-  right: -12.3px;
-  z-index: 1;
+top: 0;
+bottom: 0;
+left: calc(100% - 1px);
+right: auto;
+  z-index: 2;
 
   width: 1.1em;
-  height: 100%;
 
   background: var(--fg);
   clip-path: polygon(0 0, 100% 0, 0 100%);
@@ -972,6 +1069,9 @@ font-size: 0.72rem !important;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
+
+  position: relative;
+z-index: 1;
 
   padding: .35em .25em .35em 1em;
 
@@ -1138,7 +1238,6 @@ font-size: 0.72rem !important;
   place-items: center;
   border-radius: 24px;
   background: rgb(255 204 221 / 90%);
-  box-shadow: 0 12px 42px rgb(0 0 0 / 28%);
 }
 
 .top-menu__close {
@@ -1330,15 +1429,79 @@ margin-bottom: .4em;
   box-sizing: border-box;
 }
 
-/* 家族：三角形の切り込み幅 */
-.back-page-content .field-blurrybox2 .field-label {
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    calc(100% - 0.9em) 100%,
-    0 100%
-  );
+
+/* 家族：裏プロフィールと同じ四角＋三角形の項目名 */
+.family-profile-fields .field-label {
+  position: absolute;
+  left: 0;
+  top: -0.8em;
+  z-index: 1;
+
+  display: flex;
+  width: max-content;
+  min-width: max-content;
+  max-width: none;
+  height: 1.9em;
+  min-height: 1.9em;
+  box-sizing: border-box;
+
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+
+  margin: 0;
+  padding: .35em .35em .35em .65em;
+  text-align: center;
+  transform: translateY(0.3em);
+  border: 0;
+  border-radius: 0;
+  clip-path: none;
 }
+
+/* 三角形は四角の右側に配置 */
+.family-profile-fields .field-label::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% - 1px);
+  width: 1.1em;
+  background: var(--fg);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+
+/* 家族：内容文字は1行なら中央、複数行なら左 */
+.family-profile-fields .family-field-value {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.family-profile-fields .family-field-value--multiline {
+  text-align: left;
+}
+/* 家族系：内容箱だけ動機の内容箱の左端に揃える */
+.back-page-content .family-profile-fields > .field-blurrybox2,
+.back-page-content .family-profile-fields > .field-blurrybox4 {
+  margin-left: calc(0.8375em + 1px);
+  width: calc(100% - (0.8375em + 1px));
+  max-width: calc(100% - (0.8375em + 1px));
+}
+
+/* 項目名は元の左端に固定 */
+.back-page-content .family-profile-fields .field-label {
+  left: calc(-0.8375em - 1px);
+}
+
 /* =====================================
    裏プロフィール：動的配置
 ===================================== */
@@ -1363,13 +1526,19 @@ font-size: 0.72rem !important;
   width: max-content;
   min-width: max-content;
   max-width: none;
-  height: auto;
-  min-height: 0;
+  height: 1.9em;
+  min-height: 1.9em;
+  box-sizing: border-box;
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
-  align-self: start;
-  justify-self: start;
+  align-self: stretch;
+  justify-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translateY(0.3em);
+  text-align: center;
 }
 
 .profile-row--back-auto > .profile-row__value {
@@ -1525,33 +1694,175 @@ font-size: 0.72rem !important;
   transform: translateY(-50%);
   display: inline-block;
   box-sizing: border-box;
-  padding: .2em .55em;
+padding: .2em .75em;
   border: 1px solid var(--fg);
   border-radius: .5em;
   color: var(--fg);
   background: var(--bg);
-  font-size: 75%;
+  font-size: 85%;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  box-shadow: 0 0 0 1px var(--bg);
 }
 
 /* 内容箱：項目名の約1.5文字目から */
 .back-profile-motive .back-overlap-box__value {
   display: block;
   box-sizing: border-box;
-  width: calc(100% - 0.5em);
+  width: calc(100% - (0.6375em + 1px));
   min-width: 0;
   min-height: 2.4em;
-  margin-left: 0.5em;
+  margin-left: calc(0.8375em + 1px);
   padding: 1em .7em .7em;
   border: 1px solid var(--fg);
   border-radius: .5em;
   color: var(--fg);
-  background: transparent;
-  line-height: 1.65;
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  backdrop-filter: blur(8px);
+    line-height: 1.65;
   overflow-wrap: anywhere;
   word-break: break-word;
-    font-size: 82%;
+  font-size: 82%;
+}
+
+/* 好き・嫌い */
+/* 好き・嫌い */
+.likes-dislikes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+
+.likes-dislikes-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 4em;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  color: var(--fg);
+}
+.likes-dislikes-label {
+  position: absolute;
+  top: -.45em;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: inline;
+  width: max-content;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--fg);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.likes-dislikes-label::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: .45em;
+  height: 2px;
+  background: var(--bg);
+  z-index: -1;
+}
+
+.likes-dislikes-content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4em;
+  padding: .5em .65em;
+  border: 2px solid var(--fg);
+  border-radius: .65em;
+  background: color-mix(in srgb,var(--bg) 75%,transparent);
+  backdrop-filter: blur(8px);
+}
+.likes-dislikes-value {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.likes-dislikes-value.profile-row__value--multiline {
+  text-align: left;
+}
+
+/* タイプ欄：内容と理由の高さを別々に揃える */
+.likes-dislikes-grid--type {
+  grid-template-rows: auto auto;
+  row-gap: 0;
+}
+
+.likes-dislikes-box--type {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  min-height: 0;
+}
+
+.likes-dislikes-content--type {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.likes-dislikes-box--type .likes-dislikes-value {
+  font-size: 85%;
+}
+
+.likes-dislikes-reason {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  color: var(--fg);
+  text-align: left;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.likes-dislikes-value {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+
+.likes-dislikes-section {
+  display: grid;
+  gap: .2em;
+  width: 100%;
+  min-width: 0;
+  margin-top: 1.5em;
 }

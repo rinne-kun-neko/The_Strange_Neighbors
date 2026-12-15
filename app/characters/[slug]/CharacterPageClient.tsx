@@ -44,7 +44,13 @@ type Speech = {
   text: string // セリフ本文
 }
 
-type DialogueTab = 'daily' | 'room' | 'quest' | 'battle' | 'other'
+type DialogueTab =
+  | 'daily'
+  | 'room'
+  | 'quest'
+  | 'battle'
+  | 'battle_in_progress'
+  | 'other'
 
 const INITIAL_OPEN_PANELS = {
   basic: true,
@@ -56,13 +62,14 @@ const INITIAL_OPEN_PANELS = {
   conditions: true,
   dialogue: true,
   backTimeline: false,
+  likesMore: false,
 }
 
 const DIALOGUE_GROUPS: ReadonlyArray<{
   key: DialogueTab
   label: string
   fields: readonly string[]
- }> = [
+}> = [
   {
     key: 'daily',
     label: '日常',
@@ -81,12 +88,91 @@ const DIALOGUE_GROUPS: ReadonlyArray<{
   {
     key: 'battle',
     label: '戦闘',
-    fields: ['leader_line', 'member_good', 'member_neutral', 'member_bad', 'departure', 'enemy_spotted_1', 'enemy_spotted_2', 'boss_encounter', 'tap_voice_1', 'tap_voice_2', 'tap_voice_3', 'free_talk_1', 'free_talk_2', 'free_talk_3', 'dodge_1', 'dodge_2', 'injured_1', 'injured_2', 'injured_3', 'heavy_hit', 'critical_hit', 'retreat_1', 'retreat_2', 'revive_1', 'revive_2', 'ally_down_leader', 'ally_down_1', 'ally_down_2', 'solo_line', 'healed_line', 'defeated', 'buff_1', 'buff_2', 'debuff_1', 'debuff_2', 'skill_1', 'skill_2', 'skill_3', 'ultimate_charge_alt', 'ultimate_charge', 'perfect_victory', 'light_damage', 'moderate_damage', 'close_victory', 'retreat', 'special_victory'],
+    fields: [
+      'leader_line',
+      'member_good',
+      'member_neutral',
+      'member_bad',
+      'departure',
+      'enemy_spotted_1',
+      'enemy_spotted_2',
+      'boss_encounter',
+      'perfect_victory',
+      'light_damage',
+      'moderate_damage',
+      'close_victory',
+      'retreat',
+      'special_victory',
+    ],
+  },
+  {
+    key: 'battle_in_progress',
+    label: '戦闘中',
+    fields: [
+      'attack_1',
+      'attack_2',
+      'attack_3',
+      'tap_voice_1',
+      'tap_voice_2',
+      'tap_voice_3',
+      'free_talk_1',
+      'free_talk_2',
+      'free_talk_3',
+      'dodge_1',
+      'dodge_2',
+      'injured_1',
+      'injured_2',
+      'injured_3',
+      'heavy_hit',
+      'critical_hit',
+      'retreat_1',
+      'retreat_2',
+      'revive_1',
+      'revive_2',
+      'ally_down_leader',
+      'ally_down_1',
+      'ally_down_2',
+      'solo_line',
+      'healed_line',
+      'defeated',
+      'buff_1',
+      'buff_2',
+      'debuff_1',
+      'debuff_2',
+      'skill_1',
+      'skill_2',
+      'skill_3',
+      'ultimate_charge_alt',
+      'ultimate_charge',
+      'ultimate_1',
+      'ultimate_2',
+      'ultimate_3',
+    ],
   },
   {
     key: 'other',
     label: 'その他',
-    fields: ['morning_line', 'noon_line', 'evening_line', 'night_line', 'spring_line_1', 'spring_line_2', 'spring_line_3', 'summer_line_1', 'summer_line_2', 'summer_line_3', 'autumn_line_1', 'autumn_line_2', 'autumn_line_3', 'winter_line_1', 'winter_line_2', 'winter_line_3', 'who_are_you', 'first_encounter', 'happy_birthday'],
+    fields: [
+      'morning_line',
+      'noon_line',
+      'evening_line',
+      'night_line',
+      'spring_line_1',
+      'spring_line_2',
+      'spring_line_3',
+      'summer_line_1',
+      'summer_line_2',
+      'summer_line_3',
+      'autumn_line_1',
+      'autumn_line_2',
+      'autumn_line_3',
+      'winter_line_1',
+      'winter_line_2',
+      'winter_line_3',
+      'who_are_you',
+      'first_encounter',
+      'happy_birthday',
+    ],
   },
 ]
 
@@ -428,8 +514,8 @@ style={{
         maskSize: 'contain',
         transition: 'transform 300ms ease',
         transform: isOpen
-          ? 'translateX(0) scaleX(-1)'
-          : 'translateX(-0.2em)',
+          ? 'translateX(0)'
+          : 'translateX(0.2em) scaleX(-1)',
       }}
     />
   </ClickableDiv>
@@ -517,6 +603,8 @@ function NameSwap({
   onSymbolClick,
   suggestedAlias,
   origin = '',
+    aliasOrigin = '',
+  nameOrigin = '',
   underlineUnits = 10,
 }: {
   alias: string
@@ -533,6 +621,8 @@ function NameSwap({
   onSymbolClick?: () => void
   suggestedAlias: string
   origin?: string
+    aliasOrigin?: string
+  nameOrigin?: string
   underlineUnits?: 10 | 11
 }) {
   const displayAlias = alias.replace(/\s+[2-6]$/, '')
@@ -782,6 +872,19 @@ const surnameAndAlias = hasTempSurname && !hasGivenName
       ? `transform ${animationDuration}ms ${animationEasing}`
       : 'none'
 
+        // 由来表示も、あだ名と同じ移動・アニメーションにする
+  const displayedOrigin = showNameChanger
+    ? (hasTempSurname ? aliasOrigin : '')
+    : nameOrigin
+
+  const originTransform = showNameChanger
+    ? aliasTransform
+    : 'translateY(0)'
+
+  const originTransition = showNameChanger
+    ? nameTransition
+    : 'none'
+
   // 名前とルビで共通の幅を使用する
   const nameBoxStyle = (width: number) => ({
     width: width > 0 ? `${width}px` : 'max-content',
@@ -985,6 +1088,7 @@ const surnameAndAlias = hasTempSurname && !hasGivenName
   return (
     <div
       style={{
+        position: 'relative',
         width: 'calc(100% + 3vw)',
         boxSizing: 'border-box',
         paddingLeft: '18px',
@@ -999,7 +1103,7 @@ const surnameAndAlias = hasTempSurname && !hasGivenName
           columnGap: 0,
           alignItems: 'center',
           width: '100%',
-          minHeight: '4.8em',
+minHeight: '4.8em',
         }}
       >
         {/* 名前・下線の領域 */}
@@ -1304,6 +1408,44 @@ paintOrder: 'stroke fill',
           ) : null}
         </div>
       </div>
+            {/* 下線直下の由来表示。名前・あだ名の枠とは独立 */}
+      {displayedOrigin ? (
+        <div
+          style={{
+            position: 'absolute',
+            top: '4.08em',
+            left: '18px',
+            right: 'calc(4.5em + 18px)',
+            height: '1.2em',
+            overflow: 'hidden',
+            textAlign: 'left',
+            lineHeight: 1.2,
+            pointerEvents: 'none',
+            color: 'var(--fg)',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              fontSize: nameFontSize,
+              fontWeight: 700,
+              transform: originTransform,
+              transition: originTransition,
+            }}
+          >
+            <div
+              style={{
+                marginTop: '1px',
+                fontSize: '0.4em',
+                lineHeight: 1.2,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {displayedOrigin}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -1337,6 +1479,9 @@ type LineVariant =
   | 'blurrybox2'
   | 'blurrybox3'
   | 'blurrybox4'
+  | 'familyBlurrybox2'
+  | 'familyBlurrybox4'
+  | 'likesDislikes'
   | 'reverse'
   | 'profile'
   | 'profileAuto'
@@ -1344,18 +1489,21 @@ type LineVariant =
   | 'backRecognition'
   | 'backMotive'
   | 'backWide'
+    | 'selfRatingBox'
 
 
 function ProfileRowValue({
   value,
   wide = false,
   onMultiline,
+  className = '',
 }: {
   value: unknown
   wide?: boolean
   onMultiline?: (multiline: boolean) => void
+  className?: string
 }) {
-  const valueRef = useRef<HTMLSpanElement>(null)
+    const valueRef = useRef<HTMLSpanElement>(null)
   const [multiline, setMultiline] = useState(false)
 
   useEffect(() => {
@@ -1382,11 +1530,12 @@ function ProfileRowValue({
   return (
     <span
       ref={valueRef}
-      className={[
-        'profile-row__value',
-        multiline ? 'profile-row__value--multiline' : '',
-        wide ? 'profile-row__value--wide' : '',
-      ].filter(Boolean).join(' ')}
+className={[
+  'profile-row__value',
+  multiline ? 'profile-row__value--multiline' : '',
+  wide ? 'profile-row__value--wide' : '',
+  className,
+].filter(Boolean).join(' ')}
     >
       {value as React.ReactNode}
     </span>
@@ -1400,6 +1549,8 @@ function DbValueLine({
   variant = 'slashbox',
   showEmpty = false,
   onMultiline,
+  labelOverride,
+  valueOverride,
 }: {
   field: string
   character: Row
@@ -1407,26 +1558,22 @@ function DbValueLine({
   variant?: LineVariant
   showEmpty?: boolean
   onMultiline?: (multiline: boolean) => void
+  labelOverride?: string
+  valueOverride?: string
 }) {
-  const label = read(ids0Row, field)
-  const value = read(character, field)
-  if ((!value && !showEmpty) || !label) return null
+  const label = labelOverride ?? read(ids0Row, field)
+  const value = valueOverride ?? read(character, field)
+
+    if ((!value && !showEmpty) || !label) return null
 
   if (variant === 'underline') {
     return (
-      <div className="field-underline">
-        <span>{label}</span>
-        <span>{value}</span>
-      </div>
-    )
-  }
-
-  if (variant === 'reverse') {
-    return (
-      <div className="field-reverse">
-        <span>{label}</span>
-        <span>{value}</span>
-      </div>
+<div key={field} className="field-underline">
+  <span>{label}</span>
+  <span className="personality-line-value">
+    <span>{value}</span>
+  </span>
+</div>
     )
   }
 
@@ -1486,6 +1633,74 @@ if (variant === 'backMotive') {
     </div>
   )
 }
+if (variant === 'selfRatingBox') {
+  return (
+    <div className="self-rating-box">
+      <span className="self-rating-label">{label}</span>
+      <div className="self-rating-frame">
+        <div className="self-rating-value">
+          <ProfileRowValue value={value} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+if (variant === 'likesDislikes') {
+  const reasonField =
+    field === 'ideal_type'
+      ? 'reason_like'
+      : field === 'disliked_type'
+        ? 'reason_dislike'
+        : null
+
+  const reasonValue = reasonField ? read(character, reasonField) : null
+
+  return (
+    <div
+      className={`likes-dislikes-box ${
+        reasonField ? 'likes-dislikes-box--type' : ''
+      }`}
+    >
+      <span className="likes-dislikes-label">{label}</span>
+
+      <div
+        className={`likes-dislikes-content ${
+          reasonField ? 'likes-dislikes-content--type' : ''
+        }`}
+      >
+        <ProfileRowValue
+          value={value}
+          className="likes-dislikes-value"
+        />
+
+        {reasonValue ? (
+          <div className="likes-dislikes-reason">
+            {reasonValue}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+  if (
+    variant === 'familyBlurrybox2' ||
+    variant === 'familyBlurrybox4'
+  ) {
+    const boxVariant =
+      variant === 'familyBlurrybox2' ? 'blurrybox2' : 'blurrybox4'
+
+    return (
+      <div className={`field-${boxVariant}`}>
+        <span className="field-label">{label}</span>
+        <ProfileRowValue
+          value={value}
+          className="family-field-value"
+        />
+      </div>
+    )
+  }
 
   return (
     <div className={`field-${variant}`}>
@@ -1521,6 +1736,20 @@ const rightRef = useRef<HTMLDivElement | null>(null)
 const measureRootRef = useRef<HTMLDivElement | null>(null)
 const measureRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
+  const motiveVisible =
+    !(showHide === '0' && hiddenWhenShowHideZero.has('motive')) &&
+    Boolean(read(character, 'motive')) &&
+    Boolean(read(ids0Row, 'motive'))
+
+  const additionalFields: BackProfileField[] = [
+    { field: 'color' },
+    { field: 'archetype' },
+    { field: 'sync_detail' },
+    { field: 'faction1' },
+    { field: 'core_elements' },
+    { field: 'outfit' },
+  ]
+
   const fields: BackProfileField[] = [
     { field: 'age_at_death' },
     { field: 'element_affinity' },
@@ -1533,7 +1762,21 @@ const measureRefs = useRef<Record<string, HTMLDivElement | null>>({})
     { field: 'cause_of_death' },
     { field: 'weapon_used' },
     { field: 'reason' },
+    ...(!motiveVisible ? additionalFields : []),
   ]
+
+  const motiveAdditionalFields = motiveVisible
+    ? additionalFields.filter(({ field }) =>
+        !(showHide === '0' && hiddenWhenShowHideZero.has(field)) &&
+        Boolean(read(character, field)) &&
+        Boolean(read(ids0Row, field))
+      )
+    : []
+
+  const motiveAdditionalRows = Array.from(
+    { length: Math.ceil(motiveAdditionalFields.length / 3) },
+    (_, index) => motiveAdditionalFields.slice(index * 3, index * 3 + 3)
+  )
 
   const visibleFields = fields.filter(({ field }) =>
     !(showHide === '0' && hiddenWhenShowHideZero.has(field)) &&
@@ -1666,16 +1909,38 @@ const remainingSignature = remainingFields
 const renderField = (
   item: BackProfileField,
   onMultiline?: (multiline: boolean) => void
-) => (
-  <DbValueLine
-    key={item.field}
-    field={item.field}
-    character={character}
-    ids0Row={ids0Row}
-    variant="profileAuto"
-    onMultiline={onMultiline}
-  />
-)
+) => {
+  if (item.field === 'color') {
+    const colorValue = ['color', 'color_h', 'color_v']
+      .map((field) => read(character, field))
+      .filter((value) => Boolean(value))
+      .join('｜')
+
+    return (
+      <DbValueLine
+        key="color"
+        field="color"
+        character={character}
+        ids0Row={ids0Row}
+        variant="profileAuto"
+        labelOverride="color"
+        valueOverride={colorValue}
+        onMultiline={onMultiline}
+      />
+    )
+  }
+
+  return (
+    <DbValueLine
+      key={item.field}
+      field={item.field}
+      character={character}
+      ids0Row={ids0Row}
+      variant="profileAuto"
+      onMultiline={onMultiline}
+    />
+  )
+}
 
   // 種族の下に回った項目は、実際の箱幅で最大3項目ずつ配置する
   useEffect(() => {
@@ -1845,9 +2110,8 @@ style={{
         ))}
       </div>
 
-      {!(showHide === '0' && hiddenWhenShowHideZero.has('motive')) &&
-        read(character, 'motive') &&
-        read(ids0Row, 'motive') ? (
+      {motiveVisible ? (
+        <>
           <div className="back-profile-motive">
             <DbValueLine
               field="motive"
@@ -1856,10 +2120,29 @@ style={{
               variant="backMotive"
             />
           </div>
-        ) : null}
-    </>
+
+          {motiveAdditionalRows.map((row, rowIndex) => (
+            <div
+              className="back-profile-later-row"
+              key={`motive-additional-${rowIndex}`}
+            >
+              {row.map((item) => (
+                <div
+                  key={item.field}
+                  className="back-profile-dynamic-cell"
+                  style={{ flex: '1 1 0' }}
+                >
+                  {renderField(item)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </>
+      ) : null}
+          </>
   )
 }
+
 
 
 function PersonalityUnderlineLines({
@@ -1869,34 +2152,40 @@ function PersonalityUnderlineLines({
   character: Row
   ids0Row: Row | null
 }) {
-  const rows = ['personality', 'hidden_side']
+  const fields = [
+    'personality',
+    'hidden_side',
+    'pleasure_trigger',
+    'quirks',
+    'guilty_habit',
+    'bad_point',
+    'hobbies',
+  ]
+
+  const displayLabels: Record<string, string> = {
+    pleasure_trigger: '悦事',
+    quirks: 'くせ',
+    guilty_habit: '悪癖',
+  }
+
+  const rows = fields
     .map((field) => ({
       field,
-      label: read(ids0Row, field),
+      label: displayLabels[field] || read(ids0Row, field),
       value: read(character, field),
     }))
     .filter(({ label, value }) => Boolean(label && value))
-
   if (!rows.length) return null
-
-  const valueWidth = Math.max(...rows.map(({ value }) => Array.from(value).length)) + 1
-  const labelWidth = Math.max(...rows.map(({ label }) => Array.from(label).length))
 
   return (
     <div className="personality-lines">
       {rows.map(({ field, label, value }) => (
-        <div
-          key={field}
-          className="field-underline"
-          style={{
-            width: 'fit-content',
-            gridTemplateColumns: `${labelWidth}ch ${valueWidth}ch`,
-          }}
-        >
+        <div key={field} className="field-underline">
           <span>{label}</span>
-          <span style={{ width: `${valueWidth}ch`, maxWidth: 'calc(100vw - 9em)' }}>
-            {value}
-          </span>
+          <span className="personality-line-value">
+          <span>
+            <span className="personality-line-text">{value}</span>
+          </span>          </span>
         </div>
       ))}
     </div>
@@ -2410,13 +2699,13 @@ function DialogueFrame({
       <div
         style={{
           display: 'grid',
-          gridTemplateRows: 'repeat(5, minmax(0, 1fr))',
+          gridTemplateRows: 'repeat(6, minmax(0, 1fr))',
           position: 'absolute',
           top: '15px',
           bottom: '6px',
           left: '6px',
           width: '12%',
-          height: '40%',
+          height: '48%',
           gap: '6px',
           alignItems: 'stretch',
         }}
@@ -3732,13 +4021,18 @@ const sendCharacterComment = async () => {
   closeComment()
 }
 
-  const [view, setView] = useState<'front' | 'back' | 'private'>('front')
+const [view, setView] = useState<'front' | 'back'>('front')
     // パスワード入力ポップアップ
   const [isPasswordPopupOpen, setIsPasswordPopupOpen] = useState(false)
   const [passwordInput, setPasswordInput] = useState('')
   const [passwordError, setPasswordError] = useState(false)
+  const passwordInputRef = useRef<HTMLInputElement>(null)
+const [passwordPlaceholderFontSize, setPasswordPlaceholderFontSize] = useState(32)
+
+
+
   // 表裏の切り替え時に一瞬だけ重ねるオーバーレイ
-  const [transition, setTransition] = useState<'toBack' | 'toFront' | 'toPrivate' | null>(null)
+const [transition, setTransition] = useState<'toBack' | 'toFront' | null>(null)
   const [isAtBottom, setIsAtBottom] = useState(false)
   const [hasReachedBottom, setHasReachedBottom] = useState(false)
   const [scrollY, setScrollY] = useState(0)
@@ -3750,6 +4044,7 @@ const sendCharacterComment = async () => {
 
   const [nameSwapped, setNameSwapped] = useState(false)
   const [openPanels, setOpenPanels] = useState(INITIAL_OPEN_PANELS)
+  const [memoOpen, setMemoOpen] = useState(false)
 const [imagesReady, setImagesReady] = useState(false);
 const loadingBg = '#2D557E'
 const loadingFg = 'var(--fg)'
@@ -3805,6 +4100,50 @@ const timerRef = useRef<number | null>(null)
 
   const alias = read(character, 'alias')
   const firstPersonPronoun = read(character, 'first_person_pronoun')
+  useEffect(() => {
+  if (!isPasswordPopupOpen) return
+
+  const element = passwordInputRef.current
+  if (!element) return
+
+  const adjustFontSize = () => {
+    const text = passwordError
+      ? '見せられないよ'
+      : `${firstPersonPronoun || 'わたし'}のコトはもういっぱいわかったでしょう`
+
+    const style = window.getComputedStyle(element)
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d')
+    if (!context) return
+
+    const maxSize = Math.min(32, Math.max(18, window.innerWidth * 0.038))
+    const availableWidth = element.clientWidth - 8
+
+    let min = 8
+    let max = maxSize
+
+    while (max - min > 0.2) {
+      const mid = (min + max) / 2
+      context.font = `${style.fontWeight} ${mid}px ${style.fontFamily}`
+
+      if (context.measureText(text).width <= availableWidth) {
+        min = mid
+      } else {
+        max = mid
+      }
+    }
+
+    setPasswordPlaceholderFontSize(min)
+  }
+
+  adjustFontSize()
+
+  const observer = new ResizeObserver(adjustFontSize)
+  observer.observe(element)
+
+  return () => observer.disconnect()
+}, [isPasswordPopupOpen, passwordError, firstPersonPronoun])
+
   const tempSurname = read(character, 'temp_surname')
   const givenName = read(character, 'given_name')
   const tempSurnamePhonetic = read(character, 'temp_surname_phonetic')
@@ -3813,6 +4152,8 @@ const timerRef = useRef<number | null>(null)
   const surnamePhonetic = read(character, 'surname_phonetic')
   const sex = read(character, 'sex')
   const origin = read(character, 'origin')
+  const aliasOrigin = read(character, 'alias_origin')
+const nameOrigin = read(character, 'name_origin')
 
 
 
@@ -3995,7 +4336,7 @@ const hasStatusContent = [
 
 const conditionsOpen = hasConditionContent && openPanels.conditions
 
-  const [dialogueTab, setDialogueTab] = useState<DialogueTab>('daily')
+const [dialogueTab, setDialogueTab] = useState<DialogueTab>('other')
   const [dialogueResetKey, setDialogueResetKey] = useState(0)
 
   // セリフ候補は今後の吹き出し表示用にまとめておく
@@ -4143,37 +4484,31 @@ const conditionsOpen = hasConditionContent && openPanels.conditions
     }
   }, [])
 
-  const switchView = (next: 'front' | 'back' | 'private') => {
-    if (timerRef.current) window.clearTimeout(timerRef.current)
-    if (view === next) return
+const switchView = (next: 'front' | 'back') => {
+  if (timerRef.current) window.clearTimeout(timerRef.current)
+  if (view === next) return
 
-    setSpeech(null)
-    setNameSwapped(false)
-    setHasReachedBottom(false)
-    setOpenPanels(INITIAL_OPEN_PANELS)
-    setDialogueTab('daily')
-    setDialogueResetKey((key) => key + 1)
-    window.scrollTo({ top: 0, behavior: 'auto' })
+  setSpeech(null)
+  setNameSwapped(false)
+  setHasReachedBottom(false)
+  setOpenPanels(INITIAL_OPEN_PANELS)
+  setMemoOpen(false)
+  setDialogueTab('daily')
+  setDialogueResetKey((key) => key + 1)
+  window.scrollTo({ top: 0, behavior: 'auto' })
 
-    const nextTransition =
-      view === 'front' && next === 'back'
-        ? 'toBack'
-        : view === 'back' && next === 'front'
-          ? 'toFront'
-          : 'toPrivate'
+  const nextTransition =
+    view === 'front' && next === 'back'
+      ? 'toBack'
+      : 'toFront'
 
-    if (nextTransition === 'toPrivate') {
-      setView(next)
-      return
-    }
-
-    setTransition(nextTransition)
-    window.setTimeout(() => setView(next), 280)
-    timerRef.current = window.setTimeout(() => {
-      setTransition(null)
-      timerRef.current = null
-    }, 580)
-  }
+  setTransition(nextTransition)
+  window.setTimeout(() => setView(next), 280)
+  timerRef.current = window.setTimeout(() => {
+    setTransition(null)
+    timerRef.current = null
+  }, 580)
+}
 
     const handlePrivatePasswordSubmit = () => {
     const validPasswords = [
@@ -4189,16 +4524,72 @@ const conditionsOpen = hasConditionContent && openPanels.conditions
       setPasswordInput('')
       setPasswordError(false)
       setIsPasswordPopupOpen(false)
-    } else {
-      setPasswordError(true)
-    }
-  }
+} else {
+  setPasswordInput('')
+  setPasswordError(true)
+}
+}
 
-  const handleNameChangerClick = () => {
-    setNameSwapped((swapped) => !swapped)
+const handleNameChangerClick = () => {
+      setNameSwapped((swapped) => !swapped)
   }
 
 const safeGallery = useMemo(() => gallery ?? [], [gallery])
+
+
+const passwordPassImage = assetSource(
+  read(character, 'pass_image')
+)
+
+const passwordType2Candidates = useMemo(() => {
+  if (passwordPassImage) return []
+
+  return safeGallery.filter((item) => {
+    if (String(item.type) !== '2') return false
+
+    const names = Object.entries(item)
+      .filter(([key]) => key.startsWith('ensemble'))
+      .map(([, value]) => String(value ?? '').trim())
+
+    return (
+      names.includes(String(alias).trim()) ||
+      names.includes(String(suggestedAlias).trim()) ||
+      String(item.alias ?? '').trim() === String(alias).trim() ||
+      String(item.alias ?? '').trim() === String(suggestedAlias).trim()
+    ) && Boolean(item.url)
+  })
+}, [passwordPassImage, safeGallery, alias, suggestedAlias])
+
+const [passwordType2Image, setPasswordType2Image] = useState('')
+
+useEffect(() => {
+  if (!isPasswordPopupOpen || passwordPassImage) return
+
+  if (passwordType2Candidates.length === 0) {
+    setPasswordType2Image('')
+    return
+  }
+
+  const randomIndex = Math.floor(
+    Math.random() * passwordType2Candidates.length
+  )
+
+  setPasswordType2Image(
+    assetSource(passwordType2Candidates[randomIndex].url || '')
+  )
+}, [
+  isPasswordPopupOpen,
+  passwordPassImage,
+  passwordType2Candidates,
+])
+
+const passwordImageIsType2 =
+  !passwordPassImage && Boolean(passwordType2Image)
+
+const passwordImageSrc =
+  passwordPassImage ||
+  passwordType2Image ||
+  '/あいことば-1.png'
 
   // 閉じた状態の 4x2 プレビューを安定した順番で作る
   const closedGallerySource = useMemo(() => {
@@ -4422,15 +4813,20 @@ return (
           setSpeech(randomPick(speechPool))
         }
       }}
-      style={{
-        ...pageStyle,
-        color: 'var(--fg)',
-        position: 'relative',
-        minHeight: '110vh',
-        paddingInline: '3%',
-        paddingBottom: 'calc(max(0px, 20vw) + 0px)',
-        background: 'var(--bg)',
-      }}
+style={{
+  ...pageStyle,
+  color: 'var(--fg)',
+  position: 'relative',
+  width: '100vw',
+  maxWidth: '100vw',
+  minWidth: 0,
+  boxSizing: 'border-box',
+  overflowX: 'clip',
+  minHeight: '110vh',
+  paddingInline: '3%',
+  paddingBottom: 'calc(max(0px, 20vw) + 0px)',
+  background: 'var(--bg)',
+}}
     >
       <style>{`@keyframes nameFilmOut{0%{transform:translateY(0);opacity:1}50%{transform:translateY(33.333%);opacity:1}100%{transform:translateY(100%);opacity:0}}@keyframes nameFilmIn{0%{transform:translateY(-100%);opacity:0}50%{transform:translateY(-33.333%);opacity:1}100%{transform:translateY(0);opacity:1}}
 @keyframes tagStaggerIn {
@@ -4550,176 +4946,189 @@ return (
           <span />
           </ClickableDiv>
 
-                {isPasswordPopupOpen ? (
-        <div
-          onClick={() => setIsPasswordPopupOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2000,
-            display: 'grid',
-            placeItems: 'center',
-            padding: '16px',
-            background: 'rgba(0,0,0,0.55)',
-          }}
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            style={{
-              position: 'relative',
-              width: '70vw',
-              maxWidth: '760px',
-              aspectRatio: '1.25 / 1',
-              color: 'var(--fg)',
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
-            {/* 背面の画像仮置き部分 */}
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                border: '1px dashed var(--fg)',
-                background: 'rgba(255,255,255,0.08)',
-              }}
-            />
 
-            {/* 文字色の角丸四角形 */}
-            <div
-              style={{
-                position: 'absolute',
-                inset: '5%',
-                borderRadius: '24px',
-                background: 'var(--fg)',
-              }}
-            />
 
-            {/* 半透明の白い層 */}
-            <div
-              style={{
-                position: 'absolute',
-                inset: '8%',
-                borderRadius: '18px',
-                background: 'rgba(255,255,255,0.72)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '1em',
-                padding: '1em',
-                boxSizing: 'border-box',
-                color: 'var(--fg)',
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 'clamp(10px, 3vw, 16px)',
-                  fontWeight: 700,
-                  textAlign: 'center',
-                }}
-              >
-                {firstPersonPronoun || 'あなた'}のコトはもういっぱいわかったでしょう
-              </div>
 
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  handlePrivatePasswordSubmit()
-                }}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '0.8em',
-                  width: '100%',
-                }}
-              >
-                <input
-                  type="password"
-                  value={passwordInput}
-                  onChange={(event) => {
-                    setPasswordInput(event.target.value)
-                    setPasswordError(false)
-                  }}
-                  placeholder="パスワード"
-                  autoComplete="off"
-                  style={{
-                    width: '80%',
-                    maxWidth: '280px',
-                    height: '42px',
-                    padding: '0 10px',
-                    boxSizing: 'border-box',
-                    border: '1px solid #ccc',
-                    borderRadius: 0,
-                    background: '#fff',
-                    color: '#000',
-                    textAlign: 'center',
-                    fontSize: '14px',
-                  }}
-                />
+{isPasswordPopupOpen ? (
+  <div
+    onClick={() => setIsPasswordPopupOpen(false)}
+    style={{
+      position: 'fixed',
+      inset: 0,
+      zIndex: 2000,
+      display: 'grid',
+      placeItems: 'center',
+      padding: '28px',
+      background: 'rgba(0, 0, 0, 0.2)',
+    }}
+  >
+    <div
+      onClick={(event) => event.stopPropagation()}
+      style={{
+        position: 'relative',
+        width: '85vw',
+        maxWidth: '620px',
+        aspectRatio: '1 / 1',
+        boxSizing: 'border-box',
+        border: '5px solid var(--fg)',
+        borderRadius: '12px',
+background: 'rgba(255, 255, 255, 0.78)',
+        overflow: 'visible',
+        fontFamily: 'inherit',
+      }}
+    >
+{/* 画像＋閉じるボタンを囲む箱 */}
+<div
+  style={{
+  position: 'absolute',
+  left: '-12px',
+  top: 'calc(-5% - 12px)',
+  width: 'calc(106% + 24px)',
+  height: 'calc(105% + 24px)',
+  boxSizing: 'border-box',
+  borderRadius: '12px',
+  overflow: 'visible',
+  zIndex: 6,
+}}
+>
+  {/* パスワード画像 */}
+  <img
+    src={passwordImageSrc}
+    alt=""
+    style={{
+      position: 'absolute',
+      top: passwordImageIsType2 ? '8.4%' : 0,
+      left: 0,
+      zIndex: 6,
+      width: passwordImageIsType2 ? '94.34%' : '100%',
+      height: passwordImageIsType2 ? '51.4%' : '100%',
+      objectFit: 'contain',
+      objectPosition: 'center top',
+      borderRadius: '8px',
+      pointerEvents: 'none',
+    }}
+  />
 
-                {passwordError ? (
-                  <div
-                    style={{
-                      color: '#111',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                    }}
-                  >
-                    みせられないよ
-                  </div>
-                ) : null}
+  {/* 閉じるボタン */}
+  <button
+    type="button"
+    aria-label="閉じる"
+    onClick={() => setIsPasswordPopupOpen(false)}
+    style={{
+      position: 'absolute',
+      zIndex: 8,
+      top: 0,
+      right: '0.94%',
+      width: '10.85%',
+      aspectRatio: '1 / 1',
+      border: '5px solid var(--fg)',
+      borderRadius: '50%',
+      background: '#fff',
+      color: 'var(--fg)',
+      fontFamily: 'inherit',
+      fontSize: 'clamp(28px, 4vw, 44px)',
+      fontWeight: 400,
+      lineHeight: 1,
+      display: 'grid',
+      placeItems: 'center',
+      padding: 0,
+      cursor: 'pointer',
+    }}
+  >
+    ×
+  </button>
+</div>
 
-                <button
-                  type="submit"
-                  style={{
-                    minWidth: '90px',
-                    padding: '0.55em 1.5em',
-                    border: 'none',
-                    borderRadius: '6px',
-                    background: 'var(--fg)',
-                    color: 'var(--bg)',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  送信
-                </button>
-              </form>
-            </div>
+{/* 入力欄の枠（画像より下） */}
+<div
+  aria-hidden="true"
+  style={{
+    position: 'absolute',
+    zIndex: 3,
+    left: '6%',
+    top: '60.3%',
+    width: '88%',
+    height: '16%',
+    boxSizing: 'border-box',
+    border: '5px solid var(--fg)',
+    borderRadius: '10px',
+    background: 'rgba(255, 255, 255, 0.78)',
+    pointerEvents: 'none',
+  }}
+/>
 
-            {/* 右上の閉じるボタン */}
-            <button
-              type="button"
-              aria-label="閉じる"
-              onClick={() => setIsPasswordPopupOpen(false)}
-              style={{
-                position: 'absolute',
-                top: '2%',
-                right: '2%',
-                zIndex: 10,
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                border: 'none',
-                background: '#000',
-                color: '#fff',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '23px',
-                lineHeight: 1,
-                fontWeight: 400,
-                cursor: 'pointer',
-                padding: 0,
-              }}
-            >
-              ×
-            </button>
-          </div>
-        </div>
-      ) : null}
+{/* 入力操作と文字（画像より上） */}
+<input
+ref={passwordInputRef}
+  className="password-popup-input"
+  type="text"
+  value={passwordInput}
+  onChange={(event) => {
+    setPasswordInput(event.target.value)
+    setPasswordError(false)
+  }}
+  onKeyDown={(event) => {
+    if (event.key === 'Enter') {
+      handlePrivatePasswordSubmit()
+    }
+  }}
+  placeholder={
+    passwordError
+      ? '見せられないよ'
+      : `${firstPersonPronoun || 'わたし'}のコトはもういっぱいわかったでしょう`
+  }
+  autoComplete="off"
+  style={{
+    position: 'absolute',
+    zIndex: 7,
+    left: '6%',
+    top: '60.3%',
+    width: '88%',
+    height: '16%',
+    boxSizing: 'border-box',
+    padding: '0 4px',
+    border: 'none',
+    borderRadius: '10px',
+    outline: 'none',
+    boxShadow: 'none',
+    background: 'transparent',
+    color: '#000',
+    WebkitTextFillColor: '#000',
+    caretColor: '#000',
+    fontFamily: 'inherit',
+fontSize: `${passwordPlaceholderFontSize}px`,
+    textAlign: 'center',
+  }}
+/>
+
+      {/* 送信ボタン */}
+      <button
+        type="button"
+        onClick={handlePrivatePasswordSubmit}
+        style={{
+          position: 'absolute',
+          zIndex: 8,
+          left: '6%',
+          width: '88%',
+          top: '78.3%',
+bottom: '2%',
+          boxSizing: 'border-box',
+          border: '2px solid var(--fg)',
+          borderRadius: '8px',
+          background: 'var(--fg)',
+          color: '#fff',
+          fontFamily: 'inherit',
+          fontSize: 'clamp(18px, 2.5vw, 26px)',
+          fontWeight: 400,
+          cursor: 'pointer',
+        }}
+      >
+        送信
+      </button>
+    </div>
+  </div>
+) : null}
+
 
       {activeStandImage ? (
         <div
@@ -4746,13 +5155,22 @@ return (
               objectFit: 'contain',
               pointerEvents: 'none',
               ...(view === 'back' && backPortrait.reversed ? backPortraitStyle : {}),
-              ...(view === 'private' ? { filter: 'grayscale(20%)' } : {}),
             }}
           />
         </div>
       ) : null}
-      {view === 'front' ? (
-        <div className="grid gap-4" style={{ position: 'relative', zIndex: 2 }}>
+{view === 'front' ? (
+  <div
+    className="grid gap-4"
+    style={{
+      position: 'relative',
+      zIndex: 2,
+      width: '100%',
+      minWidth: 0,
+      maxWidth: '100%',
+      boxSizing: 'border-box',
+    }}
+  >
           <section className="grid gap-4">
             <div className="grid gap-4">
 <div
@@ -4782,9 +5200,29 @@ return (
   showNameChanger={true}
   showSex={false}
   origin={origin}
+  aliasOrigin={aliasOrigin}
   underlineUnits={10}
   onSymbolClick={() => switchView('back')}
-/></div>
+  />
+
+  {/* あだ名の由来専用スペース */}
+  <div
+    style={{
+  height: '2.448em',
+  width: '100%',
+  boxSizing: 'border-box',
+  paddingLeft: '18px',
+  marginTop: '3px',
+  fontSize: '0.4em',
+  fontWeight: 700,
+  lineHeight: 1.2,
+  textAlign: 'left',
+  overflowWrap: 'anywhere',
+  color: 'var(--fg)',
+}}
+  >
+  </div>
+</div>
               </div>
 
             </div>
@@ -4834,7 +5272,6 @@ return (
       </div>
     )
   }
-
   return (
     <DbValueLine
       key={field}
@@ -4842,6 +5279,7 @@ return (
       character={character}
       ids0Row={ids0Row}
       variant="profile"
+      labelOverride={field === 'prime_age' ? '年齢' : undefined}
     />
   )
 })}
@@ -5083,10 +5521,10 @@ transformOrigin: 'left center',      }}
 open={dialogueOpen}
 hasContent={hasDialogueContent}
             onToggle={() => {
-              if (openPanels.dialogue) {
-                setDialogueTab('daily')
-                setDialogueResetKey((key) => key + 1)
-              }
+if (openPanels.dialogue) {
+  setDialogueTab('other')
+  setDialogueResetKey((key) => key + 1)
+}
               setOpenPanels((s) => ({ ...s, dialogue: !s.dialogue }))
             }}
           >
@@ -5274,20 +5712,22 @@ paddingBottom: '0px',
 
 {view === 'back' ? (
   <div
-    className="back-page-content grid gap-4"
-    style={{
-      position: 'relative',
-      zIndex: 2,
-      width: '100%',
-      maxWidth: 'none',
-      minWidth: 0,
-      marginLeft: 'auto',
-      marginRight: 'auto',
-      paddingLeft: 0,
-      paddingRight: 0,
-      boxSizing: 'border-box',
-    }}
-  >          <section className="grid gap-4">
+className="back-page-content grid gap-4"
+style={{
+  position: 'relative',
+  zIndex: 2,
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  width: '100%',
+  maxWidth: '100%',
+  minWidth: 0,
+  marginLeft: 'auto',
+  marginRight: 'auto',
+  paddingLeft: 0,
+  paddingRight: 0,
+  boxSizing: 'border-box',
+  overflowX: 'clip',
+}}  >          <section className="grid gap-4">
             <div className="grid gap-4">
               <div
                 style={{
@@ -5313,10 +5753,29 @@ paddingBottom: '0px',
                     symbolImage={frontSymbolImage}
                     swapped
                     showNameChanger={false}
+                    nameOrigin={nameOrigin}
                     showSex={true}
                     underlineUnits={10}
                     onSymbolClick={() => switchView('front')}
                   />
+
+                  {/* 名前の由来専用スペース */}
+                  <div
+                   style={{
+  height: '2.448em',
+  width: '100%',
+  boxSizing: 'border-box',
+  paddingLeft: '18px',
+  marginTop: '3px',
+  fontSize: '0.4em',
+  fontWeight: 700,
+  lineHeight: 1.2,
+  textAlign: 'left',
+  overflowWrap: 'anywhere',
+  color: 'var(--fg)',
+}}
+                  >
+                  </div>
                 </div>
               </div>
             </div>
@@ -5366,6 +5825,7 @@ paddingBottom: '0px',
             height: '6.5em',
             width: '6.5em',
             color: 'var(--fg)',
+            transform: 'translateY(0.3em)',
           }}
         />
       ) : null}
@@ -5383,44 +5843,58 @@ paddingBottom: '0px',
 
 
 {/* かぞく：初期表示 */}
-<div className="grid gap-3">
+<div className="grid gap-3 family-profile-fields">
   <DbValueLine
     field="family"
     character={character}
     ids0Row={ids0Row}
-    variant="blurrybox2"
+    variant="familyBlurrybox2"
   />
-</div></section>
+</div>
+</section>
 
 {/* かぞくのショウモア */}
-<ShowMoreToggle
-  open={openPanels.backTimeline}
-  onToggle={() =>
-    setOpenPanels((state) => ({
-      ...state,
-      backTimeline: !state.backTimeline,
-    }))
-  }
-/>
-
-{openPanels.backTimeline ? (
-  <div className="grid gap-3">
-    <ClickableDiv
-      onClick={() =>
+{[
+  'background',
+  'before_birth',
+  'infancy',
+  'early_childhood',
+  'late_childhood',
+  'school_age',
+  'adolescence',
+  'youth',
+  'young_adult',
+  'mature_adult',
+  'middle_age',
+  'late_middle_age',
+  'elderly',
+  'advanced_age',
+].some((field) => Boolean(read(character, field))) ? (
+<div
+  style={{
+    display: 'flex',
+    justifyContent: 'flex-end',
+    width: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
+    margin: 0,
+    padding: 0,
+  }}
+>
+  <ShowMoreToggle
+        open={openPanels.backTimeline}
+      onToggle={() =>
         setOpenPanels((state) => ({
           ...state,
-          backTimeline: false,
+          backTimeline: !state.backTimeline,
         }))
       }
-      className="mx-auto flex items-center justify-center"
-      ariaLabel="年表を閉じる"
-    >
-      <MaskIcon
-        src={SHOWMORE_UP}
-        style={{ width: 48, height: 48, color: 'var(--fg)' }}
-      />
-    </ClickableDiv>
+    />
+  </div>
+) : null}
 
+{openPanels.backTimeline ? (
+  <div className="grid gap-3 family-profile-fields">
     {[
       'background',
       'before_birth',
@@ -5442,77 +5916,348 @@ paddingBottom: '0px',
         field={field}
         character={character}
         ids0Row={ids0Row}
-        variant="blurrybox4"
+        variant="familyBlurrybox4"
       />
     ))}
+
+<div
+  style={{
+    display: 'flex',
+    justifyContent: 'flex-end',
+    width: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
+    margin: 0,
+    padding: 0,
+  }}
+>
+        <ClickableDiv
+        onClick={() =>
+          setOpenPanels((state) => ({
+            ...state,
+            backTimeline: false,
+          }))
+        }
+        className="flex items-center justify-center"
+        ariaLabel="年表を閉じる"
+      >
+        <MaskIcon
+          src={SHOWMORE_DOWN}
+          style={{ width: 48, height: 48, color: 'var(--fg)' }}
+        />
+      </ClickableDiv>
+    </div>
   </div>
 ) : null}
 
+
+
 {/* すき・きらい */}
-<div className="grid gap-3">
-  <DbValueLine
-    field="likes"
-    character={character}
-    ids0Row={ids0Row}
-    variant="blurrybox3"
-  />
-  <DbValueLine
-    field="dislikes"
-    character={character}
-    ids0Row={ids0Row}
-    variant="blurrybox3"
-  />
+<div className="likes-dislikes-section">
+
+  {/* 展開中のアッパー：好き・嫌いより上 */}
+  {openPanels.likesMore ? (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        width: '100%',
+      }}
+    >
+      <ClickableDiv
+        onClick={() =>
+          setOpenPanels((state) => ({
+            ...state,
+            likesMore: false,
+          }))
+        }
+        className="flex items-center justify-center"
+        ariaLabel="好き・嫌いを閉じる"
+      >
+        <MaskIcon
+          src={SHOWMORE_UP}
+          style={{ width: 48, height: 48, color: 'var(--fg)' }}
+        />
+      </ClickableDiv>
+    </div>
+  ) : null}
+
+  <div className="likes-dislikes-grid">
+    <DbValueLine
+      field="likes"
+      character={character}
+      ids0Row={ids0Row}
+      variant="likesDislikes"
+    />
+    <DbValueLine
+      field="dislikes"
+      character={character}
+      ids0Row={ids0Row}
+      variant="likesDislikes"
+    />
+  </div>
+
+  {(
+    Boolean(read(character, 'likes')) ||
+    Boolean(read(character, 'dislikes')) ||
+    Boolean(read(character, 'ideal_type')) ||
+    Boolean(read(character, 'disliked_type'))
+  ) ? (
+    !openPanels.likesMore ? (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+        <ShowMoreToggle
+          open={false}
+          onToggle={() =>
+            setOpenPanels((state) => ({
+              ...state,
+              likesMore: true,
+            }))
+          }
+        />
+      </div>
+    ) : (
+      <>
+        {/* タイプ */}
+        <div
+className="likes-dislikes-grid likes-dislikes-grid--type"
+style={{ marginTop: '1.5em' }}
+        >
+          <DbValueLine
+            field="ideal_type"
+            character={character}
+            ids0Row={ids0Row}
+            variant="likesDislikes"
+          />
+          <DbValueLine
+            field="disliked_type"
+            character={character}
+            ids0Row={ids0Row}
+            variant="likesDislikes"
+          />
+        </div>
+
+        {/* ダウナー */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+          <ClickableDiv
+            onClick={() =>
+              setOpenPanels((state) => ({
+                ...state,
+                likesMore: false,
+              }))
+            }
+            className="flex items-center justify-center"
+            ariaLabel="好き・嫌いを閉じる"
+          >
+            <MaskIcon
+              src={SHOWMORE_DOWN}
+              style={{ width: 48, height: 48, color: 'var(--fg)' }}
+            />
+          </ClickableDiv>
+        </div>
+      </>
+    )
+  ) : null}
 </div>
+
+{/* プライベートから移設した項目 */}
+<div className="grid gap-3">
+
+{/* 過剰・不足 */}
+<div className="grid gap-3 family-profile-fields">
+  {['excess', 'lacking']
+    .filter((field) => read(character, field))
+    .map((field) => (
+      <DbValueLine
+        key={field}
+        field={field}
+        character={character}
+        ids0Row={ids0Row}
+        variant="familyBlurrybox4"
+      />
+    ))}
+</div>
+
+  {[
+    'self_rating',
+    'reputation',
+  ]
+    .filter((field) => read(character, field))
+    .map((field) => (
+      <DbValueLine
+        key={field}
+        field={field}
+        character={character}
+        ids0Row={ids0Row}
+        variant={
+          ['self_rating', 'reputation'].includes(field)
+            ? 'selfRatingBox'
+            : 'blurrybox3'
+        }
+      />
+    ))}
+</div>
+
+
+{/* メモ */}
+{read(character, 'memo') ? (
+  <section
+    style={{
+      display: 'grid',
+      rowGap: '0.2rem',
+      width: '100%',
+      color: 'var(--fg)',
+    }}
+  >
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '1.5em',
+        flexShrink: 0,
+      }}
+    >
+      <ClickableDiv
+        onClick={() => setMemoOpen((open) => !open)}
+        ariaLabel={memoOpen ? 'メモを閉じる' : 'メモを開く'}
+        style={{
+          position: 'absolute',
+          top: '0.25em',
+          right: 0,
+          width: '1.15em',
+          height: '1.15em',
+          display: 'grid',
+          placeItems: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'block',
+            width: '1.15em',
+            height: '1.15em',
+            backgroundColor: 'var(--fg)',
+            WebkitMaskImage: "url('/triangle.png')",
+            maskImage: "url('/triangle.png')",
+            WebkitMaskRepeat: 'no-repeat',
+            maskRepeat: 'no-repeat',
+            WebkitMaskPosition: 'center',
+            maskPosition: 'center',
+            WebkitMaskSize: 'contain',
+            maskSize: 'contain',
+            transition: 'transform 300ms ease',
+            transform: memoOpen
+              ? 'none'
+              : 'translateX(-0.2em) scaleX(-1)',
+          }}
+        />
+      </ClickableDiv>
+    </div>
+
+    <div
+      className="grid overflow-hidden"
+      style={{
+        gridTemplateRows: memoOpen ? '1fr' : '0fr',
+        opacity: memoOpen ? 1 : 0,
+        transform: 'translateX(0)',
+        transition: 'grid-template-rows 500ms ease-out, opacity 350ms ease-out',
+        position: 'relative',
+        zIndex: 1,
+        overflow: 'hidden',
+      }}
+    >
+      <div className="min-h-0" style={{ overflow: 'hidden' }}>
+        <div
+          style={{
+            width: '93%',
+            marginInline: 'auto',
+            boxSizing: 'border-box',
+            position: 'relative',
+            border: '3px solid var(--fg)',
+            borderRadius: '1em',
+            padding: '0 1em 1em',
+            color: 'var(--fg)',
+            background: 'color-mix(in srgb, var(--bg) 55%, transparent)',
+            backdropFilter: 'blur(3px)',
+            WebkitBackdropFilter: 'blur(3px)',
+            overflow: 'hidden',
+          }}
+        >
+<div
+  style={{
+    position: 'relative',
+    display: 'grid',
+    placeItems: 'center',
+    textAlign: 'center',
+    fontSize: 'clamp(40px, 7vw, 52px)',
+    fontWeight: 900,
+    lineHeight: 1.2,
+    padding: '.2em 0',
+    borderBottom: '3px solid var(--fg)',
+  }}
+>
+  {/* 外側の文字色の縁 */}
+  <span
+    aria-hidden="true"
+    style={{
+      position: 'absolute',
+      inset: 0,
+      display: 'grid',
+      placeItems: 'center',
+      color: 'var(--bg)',
+      WebkitTextStroke: '6px var(--fg)',
+      paintOrder: 'stroke fill',
+    }}
+  >
+    メモ
+  </span>
+
+  {/* 内側の背景色の縁 */}
+  <span
+    aria-hidden="true"
+    style={{
+      position: 'absolute',
+      inset: 0,
+      display: 'grid',
+      placeItems: 'center',
+      color: 'var(--bg)',
+      WebkitTextStroke: '1px var(--bg)',
+      paintOrder: 'stroke fill',
+    }}
+  >
+    メモ
+  </span>
+
+  {/* 文字本体 */}
+  <span style={{ color: 'var(--bg)' }}>
+    メモ
+  </span>
+</div>
+          <div
+            style={{
+              minHeight: '8em',
+              marginInline: 0,
+              padding: '.15em 1em 0',
+              boxSizing: 'border-box',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              lineHeight: '1.35em',
+              backgroundImage:
+                'repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.35em - 1px), var(--fg) calc(1.35em - 1px), var(--fg) 1.35em)',
+              backgroundPosition: '0 0',
+            }}
+          >
+            {'\n'}
+            {read(character, 'memo')}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+) : null}
+
 </div>
 ) : null}
-      {view === 'private' ? (
-        <div className="grid gap-4" style={{ position: 'relative', zIndex: 2 }}>
-          <section className="grid gap-4">
-            <div className="border-b border-black/10 pb-3">
-              <div className="flex items-start gap-3">
-                <div className="mt-1 h-11 w-11 shrink-0" />
-                <div className="min-w-0 flex-1">            
-                </div>
-
-              
-              </div>
-            </div>
-
-            <div className="grid gap-3">
-            {[
-              'alias',
-              'alias_origin',
-              'surname',
-              'given_name',
-              'name_origin',
-              'archetype',
-              'sync_detail',
-              'faction1',
-              'core_elements',
-              'outfit',
-              'ideal_type',
-              'reason_like',
-              'disliked_type',
-              'reason_dislike',
-              'hobbies',
-              'self_rating',
-              'reputation',
-              'memo',
-            ]
-            .filter((field) => read(character, field))
-            .map((field) => (
-              <DbValueLine key={field} field={field} character={character} ids0Row={ids0Row} variant={['outfit','motive','self_rating','reputation'].includes(field) ? 'blurrybox1' : 'blurrybox3'} />
-            ))}
-            </div>
-
-            <div className="rounded-[24px] bg-white p-4 text-black">
-              <div className="mb-2 text-[11px] font-bold tracking-[0.12em] opacity-75">
-                らふ / image
-              </div>
-            </div>
-          </section>
-        </div>
-      ) : null}
 
       {/* PAGEUP は中央下。小さな小咄ボタンは右下に置く */}
       {scrollY > 2 ? <div
